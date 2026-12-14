@@ -1,10 +1,9 @@
 import { blogPosts } from "@/data/portfolio";
+import { SITE_URL } from "@/lib/site";
 
 // This is the site owner's own post list, not real-time data — no need to
 // rebuild the feed on every request.
 export const revalidate = 3600;
-
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://goldenhourlabs.vercel.app";
 
 function escapeXml(value: string): string {
   return value
@@ -22,7 +21,7 @@ export async function GET() {
 
   const items = sorted
     .map((post) => {
-      const url = `${BASE_URL}/blog/${post.slug}`;
+      const url = `${SITE_URL}/blog/${post.slug}`;
       return `    <item>
       <title>${escapeXml(post.title)}</title>
       <link>${url}</link>
@@ -39,11 +38,11 @@ export async function GET() {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Field Notes | Akash</title>
-    <link>${BASE_URL}/blog</link>
+    <link>${SITE_URL}/blog</link>
     <description>Notes and essays on engineering, data, and building things.</description>
     <language>en-us</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
-    <atom:link href="${BASE_URL}/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
 ${items}
   </channel>
 </rss>

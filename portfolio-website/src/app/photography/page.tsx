@@ -743,6 +743,7 @@ export default function PhotographyGalleryPage() {
 
   return (
     <main
+      id="main-content"
       ref={mainRef}
       className="min-h-screen bg-stone-950 text-stone-200 font-sans pt-4 pb-6 md:pt-6 md:pb-8 px-0 relative overflow-hidden cursor-default"
     >

@@ -187,6 +187,7 @@ interface FormInputProps {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder: string;
   required?: boolean;
+  maxLength?: number;
 }
 
 const FormInput = ({
@@ -198,6 +199,7 @@ const FormInput = ({
   onChange,
   placeholder,
   required = false,
+  maxLength,
 }: FormInputProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -223,6 +225,7 @@ const FormInput = ({
           className="w-full px-4 py-3 bg-white/8 border border-white/15 rounded-xl text-white placeholder:text-white/40 focus:border-dawn-400/50 focus:bg-white/12 focus:outline-none transition-all relative z-10"
           placeholder={placeholder}
           required={required}
+          maxLength={maxLength}
         />
         {/* Campfire embers trail overlay */}
         <InputEmberEmitter active={isFocused || isHovered} />
@@ -306,6 +309,7 @@ export const ContactSection = () => {
     subject: "",
     message: "",
   });
+  const [website, setWebsite] = useState("");
   const [formState, setFormState] = useState<FormState>({
     status: "idle",
     message: "",
@@ -440,7 +444,7 @@ export const ContactSection = () => {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, website }),
       });
 
       let data: { error?: string } = {};
@@ -457,6 +461,7 @@ export const ContactSection = () => {
       }
 
       setFormData({ name: "", email: "", subject: "", message: "" });
+      setWebsite("");
       setFormState({
         status: "success",
         message: "Thanks for reaching out. I will get back to you soon.",
@@ -816,6 +821,17 @@ export const ContactSection = () => {
             <h3 className="text-xl font-bold text-white mb-6">Send a Message</h3>
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Honeypot field — hidden from humans & screen readers */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormInput
                   label="Name"
@@ -825,6 +841,7 @@ export const ContactSection = () => {
                   onChange={handleInputChange}
                   placeholder="Your name"
                   required
+                  maxLength={120}
                 />
                 <FormInput
                   label="Email"
@@ -835,6 +852,7 @@ export const ContactSection = () => {
                   onChange={handleInputChange}
                   placeholder="your@email.com"
                   required
+                  maxLength={254}
                 />
               </div>
 
@@ -845,6 +863,7 @@ export const ContactSection = () => {
                 value={formData.subject}
                 onChange={handleInputChange}
                 placeholder="What would you like to discuss?"
+                maxLength={200}
               />
 
               <FormTextarea

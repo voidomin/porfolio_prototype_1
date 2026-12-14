@@ -10,6 +10,7 @@ import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Analytics } from "@vercel/analytics/react";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { personalProfile, socialLinks, contactInfo } from "@/data/portfolio";
+import { SITE_URL } from "@/lib/site";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -31,7 +32,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://akashportfolio.dev"),
+  metadataBase: new URL(SITE_URL),
   title: "Akash — Full-Stack & Data Science Engineer",
   description:
     "Portfolio of Akash featuring full-stack engineering, data science work, selected projects, and research contributions. A storytelling journey through nature.",
@@ -84,11 +85,6 @@ export const viewport: Viewport = {
   themeColor: "#f0b429",
 };
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://akashportfolio.dev").replace(
-  /\/$/,
-  ""
-);
-
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -96,7 +92,7 @@ const jsonLd = {
       "@type": "Person",
       name: personalProfile.name,
       jobTitle: personalProfile.headline,
-      url: siteUrl,
+      url: SITE_URL,
       email: contactInfo.email,
       address: {
         "@type": "PostalAddress",
@@ -107,7 +103,7 @@ const jsonLd = {
     {
       "@type": "WebSite",
       name: `${personalProfile.name} — Portfolio`,
-      url: siteUrl,
+      url: SITE_URL,
     },
   ],
 };

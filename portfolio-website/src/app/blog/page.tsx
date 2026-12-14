@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PenLine } from "lucide-react";
+import { BackLink } from "@/components/ui/BackLink";
 import { blogPosts } from "@/data/portfolio";
 
 export const metadata: Metadata = {
@@ -11,8 +12,9 @@ export const metadata: Metadata = {
 
 export default function BlogIndexPage() {
   return (
-    <main className="min-h-screen bg-stone-50 pt-32 pb-24 px-6">
+    <main id="main-content" className="min-h-screen bg-stone-50 pt-32 pb-24 px-6">
       <div className="max-w-4xl mx-auto">
+        <BackLink href="/" label="Back to Portfolio" className="mb-8" />
         <h1 className="text-3xl sm:text-4xl font-bold text-stone-900 mb-4">Writing</h1>
         <p className="text-stone-600 mb-12">
           Notes and essays on engineering, data, and building things. ·{" "}

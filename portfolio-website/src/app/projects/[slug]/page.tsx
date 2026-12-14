@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 // lucide-react dropped brand/logo icons (Github) in its v1 rewrite;
 // react-icons still bundles the same Lucide icon set including it, so
 // pulling just this one from there keeps the identical outline style.
 import { LuGithub } from "react-icons/lu";
-import { projects } from "@/data/portfolio";
+import { personalProfile, projects } from "@/data/portfolio";
+import { SITE_URL } from "@/lib/site";
 import { BackLink } from "@/components/ui/BackLink";
 import { ChapterMarker } from "@/components/ui/ChapterMarker";
 import { GlassPanel } from "@/components/ui/GlassPanel";
+import { ShareLinkButton } from "@/components/ui/ShareLinkButton";
 import { TechChip } from "@/components/ui/TechChip";
 import { ProjectHero } from "./ProjectHero";
 
@@ -65,13 +68,59 @@ const SECTION_HEADING = "text-xs font-bold uppercase tracking-widest text-forest
 
 export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
   const params = await props.params;
-  const project = getProject(params.slug);
+  const projectIndex = projects.findIndex((p) => p.slug === params.slug);
+  const project = projectIndex >= 0 ? projects[projectIndex] : undefined;
   if (!project) {
     notFound();
   }
 
+  const prevProject =
+    projects.length > 1 ? projects[(projectIndex - 1 + projects.length) % projects.length] : null;
+  const nextProject = projects.length > 1 ? projects[(projectIndex + 1) % projects.length] : null;
+
+  const projectJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CreativeWork",
+        name: project.title,
+        description: project.description,
+        url: `${SITE_URL}/projects/${project.slug}`,
+        dateCreated: project.createdAt,
+        dateModified: project.updatedAt,
+        author: {
+          "@type": "Person",
+          name: personalProfile.name,
+          url: SITE_URL,
+        },
+        keywords: project.technologies.join(", "),
+        ...(project.githubUrl ? { codeRepository: project.githubUrl } : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Projects", item: `${SITE_URL}/#projects` },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: project.title,
+            item: `${SITE_URL}/projects/${project.slug}`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-stone-50 pt-28 pb-24 md:pt-32">
+    <main
+      id="main-content"
+      className="relative min-h-screen overflow-hidden bg-stone-50 pt-28 pb-24 md:pt-32"
+    >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectJsonLd) }}
+      />
       {/* Ambient glow overlays — this page sits off the homepage's scrolling
           chapter system (see ChapterMarker's own homepage usage), so it can't
           reuse NatureScene directly; this recreates a lighter version of the
@@ -82,7 +131,10 @@ export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto px-6">
-        <BackLink href="/#projects" label="Back to Projects" variant="glass" className="mb-10" />
+        <div className="flex items-center justify-between gap-4 mb-10">
+          <BackLink href="/#projects" label="Back to Projects" variant="glass" />
+          <ShareLinkButton />
+        </div>
 
         <ChapterMarker color="#257bea" className="mx-0" />
 
@@ -199,6 +251,44 @@ export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
               ))}
             </div>
           </section>
+        )}
+
+        {(prevProject || nextProject) && (
+          <nav
+            aria-label="More case studies"
+            className="mt-14 pt-8 border-t border-stone-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4"
+          >
+            {prevProject ? (
+              <Link
+                href={`/projects/${prevProject.slug}`}
+                className="group flex flex-col justify-between p-5 rounded-2xl border border-stone-200/80 bg-white/60 hover:bg-white hover:border-stone-300 transition-all"
+              >
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-stone-400 group-hover:text-forest-700 transition-colors mb-1.5">
+                  <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+                  Previous Case Study
+                </span>
+                <span className="text-base font-bold text-stone-900 group-hover:text-forest-800 transition-colors">
+                  {prevProject.title}
+                </span>
+              </Link>
+            ) : (
+              <div />
+            )}
+            {nextProject && (
+              <Link
+                href={`/projects/${nextProject.slug}`}
+                className="group flex flex-col items-end text-right justify-between p-5 rounded-2xl border border-stone-200/80 bg-white/60 hover:bg-white hover:border-stone-300 transition-all"
+              >
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-stone-400 group-hover:text-forest-700 transition-colors mb-1.5">
+                  Next Case Study
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+                <span className="text-base font-bold text-stone-900 group-hover:text-forest-800 transition-colors">
+                  {nextProject.title}
+                </span>
+              </Link>
+            )}
+          </nav>
         )}
       </div>
     </main>

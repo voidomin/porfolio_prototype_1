@@ -8,7 +8,8 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div
+    <main
+      id="main-content"
       className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-6"
       style={{
         background: "linear-gradient(180deg, #fef7e0 0%, #fdedb7 30%, #fbdf85 60%, #f0b429 100%)",
@@ -74,6 +75,6 @@ export default function NotFound() {
           ← Back to trailhead
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

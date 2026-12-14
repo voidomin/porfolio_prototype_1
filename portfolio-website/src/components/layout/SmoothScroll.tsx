@@ -40,9 +40,9 @@ import { setLenisInstance } from "@/lib/lenis";
    state (its pinned-scroll container's height), and without an explicit
    nudge, Lenis's cached scroll limit can go stale and silently cap how
    far the page can scroll — it never self-corrects on its own. Fixed
-   by checking scrollHeight on the already-running raf tick and calling
-   lenis.resize() whenever it changes; a single property read per frame,
-   correct regardless of what caused the height change.
+   by observing document.body with a ResizeObserver and calling
+   lenis.resize() only when content height actually changes, avoiding a
+   per-frame scrollHeight layout read inside requestAnimationFrame.
    ────────────────────────────────────────────────────────── */
 
 export const SmoothScroll: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -54,14 +54,16 @@ export const SmoothScroll: React.FC<{ children: React.ReactNode }> = ({ children
     const lenis = new Lenis({ lerp: 0.3 });
     setLenisInstance(lenis);
 
-    let rafId: number;
-    let lastHeight = document.documentElement.scrollHeight;
-    const loop = (time: number) => {
-      const height = document.documentElement.scrollHeight;
-      if (height !== lastHeight) {
-        lastHeight = height;
+    let resizeObserver: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined" && document.body) {
+      resizeObserver = new ResizeObserver(() => {
         lenis.resize();
-      }
+      });
+      resizeObserver.observe(document.body);
+    }
+
+    let rafId: number;
+    const loop = (time: number) => {
       lenis.raf(time);
       rafId = requestAnimationFrame(loop);
     };
@@ -69,6 +71,7 @@ export const SmoothScroll: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       setLenisInstance(null);
       lenis.destroy();
     };

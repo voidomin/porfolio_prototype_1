@@ -42,7 +42,10 @@ export default function OverviewPage() {
   const skillGroups = groupSkills();
 
   return (
-    <main className="min-h-screen bg-stone-50 text-stone-900 py-12 px-6 print:py-0 print:px-0">
+    <main
+      id="main-content"
+      className="min-h-screen bg-stone-50 text-stone-900 py-12 px-6 print:py-0 print:px-0"
+    >
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between mb-8 print:hidden">
           <Link

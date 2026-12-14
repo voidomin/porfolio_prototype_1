@@ -103,12 +103,12 @@ export const LoadingScreen = () => {
             transition={{ delay: 0.55, duration: 0.9, ease: "easeOut" }}
             className="text-center z-10"
           >
-            <h1
-              className="text-6xl sm:text-7xl font-bold text-forest-950 tracking-tight leading-none mb-3"
+            <p
+              className="text-6xl sm:text-7xl font-bold font-serif text-forest-950 tracking-tight leading-none mb-3"
               style={{ textShadow: "0 2px 20px rgba(255,255,255,0.4)" }}
             >
               Akash
-            </h1>
+            </p>
             <p className="text-forest-800/50 text-xs tracking-[0.35em] uppercase font-semibold">
               Full-Stack &amp; Data Science
             </p>

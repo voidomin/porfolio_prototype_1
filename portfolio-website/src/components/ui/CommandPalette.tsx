@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, ArrowRight, Command } from "lucide-react";
-import { navigationItems, projects, blogPosts } from "@/data/portfolio";
+import { Search, ArrowRight, Command, Check } from "lucide-react";
+import { navigationItems, projects, blogPosts, contactInfo, socialLinks } from "@/data/portfolio";
 import { scrollTo } from "@/lib/lenis";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
@@ -19,7 +19,7 @@ interface PaletteItem {
   id: string;
   label: string;
   sublabel?: string;
-  group: "Sections" | "Projects" | "Writing" | "Pages";
+  group: "Sections" | "Pages" | "Projects" | "Writing" | "Actions";
   action: () => void;
 }
 
@@ -29,6 +29,8 @@ export const CommandPalette = () => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   // Defaults to "already discovered" so the very first paint (server and
   // client) never shows the nudge — it only appears once an effect confirms,
   // after mount, that this visitor genuinely hasn't opened the palette
@@ -53,6 +55,21 @@ export const CommandPalette = () => {
     [pathname, router]
   );
 
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2400);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const items = useMemo<PaletteItem[]>(() => {
     const sectionItems: PaletteItem[] = navigationItems
       .filter((nav) => nav.href.startsWith("#"))
@@ -70,6 +87,20 @@ export const CommandPalette = () => {
         sublabel: "Printable one-page summary",
         group: "Pages",
         action: () => router.push("/overview"),
+      },
+      {
+        id: "page-photography",
+        label: "Photography Gallery",
+        sublabel: "Full-screen gallery & cinema mode",
+        group: "Pages",
+        action: () => router.push("/photography"),
+      },
+      {
+        id: "page-blog",
+        label: "Writing Archive",
+        sublabel: "All field notes and essays",
+        group: "Pages",
+        action: () => router.push("/blog"),
       },
     ];
 
@@ -89,8 +120,41 @@ export const CommandPalette = () => {
       action: () => router.push(`/blog/${post.slug}`),
     }));
 
-    return [...sectionItems, ...pageItems, ...projectItems, ...writingItems];
-  }, [goToSection, router]);
+    const actionItems: PaletteItem[] = [
+      {
+        id: "action-copy-email",
+        label: "Copy Email Address",
+        sublabel: contactInfo.email,
+        group: "Actions",
+        action: () => {
+          navigator.clipboard
+            ?.writeText(contactInfo.email)
+            .then(() => showToast(`Copied ${contactInfo.email}`))
+            .catch(() => showToast(contactInfo.email));
+        },
+      },
+      ...socialLinks.map((social) => ({
+        id: `action-social-${social.platform.toLowerCase()}`,
+        label: `Open ${social.platform}`,
+        sublabel: social.url.replace(/^https?:\/\//, ""),
+        group: "Actions" as const,
+        action: () => {
+          window.open(social.url, "_blank", "noopener,noreferrer");
+        },
+      })),
+      {
+        id: "action-rss",
+        label: "RSS Feed",
+        sublabel: "Subscribe to Field Notes (/feed.xml)",
+        group: "Actions",
+        action: () => {
+          window.open("/feed.xml", "_blank", "noopener,noreferrer");
+        },
+      },
+    ];
+
+    return [...sectionItems, ...pageItems, ...projectItems, ...writingItems, ...actionItems];
+  }, [goToSection, router, showToast]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -274,7 +338,7 @@ export const CommandPalette = () => {
                   <p className="px-5 py-6 text-sm text-white/60 text-center">No matches found.</p>
                 )}
 
-                {(["Sections", "Pages", "Projects", "Writing"] as const).map((group) => {
+                {(["Sections", "Pages", "Projects", "Writing", "Actions"] as const).map((group) => {
                   const groupItems = groupedFiltered[group];
                   if (!groupItems || groupItems.length === 0) return null;
 
@@ -315,6 +379,23 @@ export const CommandPalette = () => {
                 })}
               </div>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2 }}
+            className="print:hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-6 z-[10020] flex items-center gap-2 px-3.5 py-2 rounded-full bg-forest-950/95 border border-forest-500/30 text-white text-xs shadow-xl backdrop-blur-md"
+          >
+            <Check className="w-3.5 h-3.5 text-forest-400 shrink-0" />
+            <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
