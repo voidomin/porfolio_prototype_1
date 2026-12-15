@@ -10,6 +10,10 @@ const nextConfig = {
         protocol: "https",
         hostname: "via.placeholder.com",
       },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
     ],
     formats: ["image/webp", "image/avif"],
     // Next 16 defaults images.qualities to [75] only; this app's call sites

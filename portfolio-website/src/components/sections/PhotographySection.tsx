@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { motion, AnimatePresence, useScroll, useTransform } from "motion/react";
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useMotionValue,
+  animate,
+} from "motion/react";
 import { useSafeReducedMotion } from "@/hooks/useSafeReducedMotion";
 import {
   Camera,
@@ -17,8 +24,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { galleryImages } from "@/data/portfolio";
 import { GalleryImage } from "@/types";
+import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
 import { glowBloomReveal } from "@/lib/revealVariants";
 import { ChapterMarker } from "@/components/ui/ChapterMarker";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
@@ -31,6 +38,7 @@ import { useFocusTrap } from "@/hooks/useFocusTrap";
    ────────────────────────────────────────────────────────── */
 
 export const PhotographySection = () => {
+  const photos = useGalleryPhotos();
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryImage | null>(null);
   const [photoIndex, setPhotoIndex] = useState<number>(0);
@@ -43,6 +51,13 @@ export const PhotographySection = () => {
   const carouselTrackRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const [dragConstraintsLeft, setDragConstraintsLeft] = useState(0);
+  const carouselX = useMotionValue(0);
+
+  const slideCarousel = (direction: -1 | 1) => {
+    const step = 360;
+    const target = Math.max(dragConstraintsLeft, Math.min(0, carouselX.get() - direction * step));
+    animate(carouselX, target, { type: "spring", stiffness: 260, damping: 30 });
+  };
 
   useFocusTrap(Boolean(selectedPhoto), lightboxRef);
 
@@ -59,14 +74,14 @@ export const PhotographySection = () => {
   );
   const glowFarY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [-15, 15]);
 
-  // Memoized — only recomputes when the active category filter changes
+  // Memoized — only recomputes when photos or the active category filter changes
   const filteredPhotos = useMemo(
     () =>
-      galleryImages.filter((photo) => {
+      photos.filter((photo) => {
         if (activeCategory === "all") return true;
         return photo.category.toLowerCase() === activeCategory.toLowerCase();
       }),
-    [activeCategory]
+    [photos, activeCategory]
   );
 
   const homepagePhotos = useMemo(() => {
@@ -143,12 +158,14 @@ export const PhotographySection = () => {
     };
 
     updateConstraints();
+    carouselX.set(0);
     const timer = setTimeout(updateConstraints, 1000);
     window.addEventListener("resize", updateConstraints);
     return () => {
       window.removeEventListener("resize", updateConstraints);
       clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [homepagePhotos]);
 
   return (
@@ -186,32 +203,33 @@ export const PhotographySection = () => {
             aria-hidden
             className="absolute inset-x-0 -top-10 h-40 pointer-events-none z-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(240,180,41,0.25),transparent_65%)]"
           />
-          <ChapterMarker color="#d9951b" className="relative z-10" />
-          <p className="relative z-10 text-dawn-700/50 text-sm tracking-[0.3em] uppercase mb-4">
+          <ChapterMarker color="#fbdf85" className="relative z-10" />
+          <p className="relative z-10 text-dawn-200/90 text-sm font-semibold tracking-[0.3em] uppercase mb-3 drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
             Chapter Six
           </p>
-          <h2 className="relative z-10 text-4xl md:text-5xl font-bold text-stone-900 mb-4 font-sans">
-            Golden <span className="text-dawn-600">Hour</span>
+          <h2 className="relative z-10 text-4xl md:text-5xl font-bold text-white mb-4 font-sans drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
+            Golden <span className="text-dawn-300">Hour</span>
           </h2>
-          <p className="relative z-10 text-stone-600/60 max-w-lg mx-auto text-sm leading-relaxed">
+          <p className="relative z-10 text-dawn-50/85 max-w-lg mx-auto text-sm leading-relaxed drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
             Moments captured in transit. Stored with camera exposure profiles (EXIF) to preserve the
             exact light and setting of each memory.
           </p>
         </motion.div>
 
-        {/* Categories tag navigation */}
-        <div className="flex justify-center mb-12">
-          <div className="inline-flex p-1.5 rounded-2xl bg-stone-900/5 backdrop-blur-md border border-stone-900/5 shadow-inner">
+        {/* Categories tag navigation + Desktop Carousel Controls */}
+        <div className="flex flex-wrap items-center justify-center gap-4 mb-10">
+          <div className="inline-flex flex-wrap justify-center p-1.5 rounded-2xl bg-night-950/55 backdrop-blur-md border border-white/15 shadow-lg">
             {categories.map((cat) => {
               const isActive = activeCategory === cat.id;
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all duration-300 ${
+                  className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all duration-300 cursor-pointer ${
                     isActive
-                      ? "bg-stone-900 text-white shadow-md"
-                      : "text-stone-600 hover:text-stone-900"
+                      ? "bg-dawn-400 text-stone-950 shadow-md"
+                      : "text-white/75 hover:text-white hover:bg-white/10"
                   }`}
                 >
                   {cat.label}
@@ -219,6 +237,27 @@ export const PhotographySection = () => {
               );
             })}
           </div>
+
+          {dragConstraintsLeft < 0 && (
+            <div className="hidden md:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => slideCarousel(-1)}
+                aria-label="Scroll gallery left"
+                className="w-10 h-10 rounded-full bg-night-950/60 hover:bg-night-950/85 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-md transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => slideCarousel(1)}
+                aria-label="Scroll gallery right"
+                className="w-10 h-10 rounded-full bg-night-950/60 hover:bg-night-950/85 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shadow-md transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Art Gallery Photography Carousel */}
@@ -231,13 +270,14 @@ export const PhotographySection = () => {
           <div ref={carouselContainerRef} className="relative w-full overflow-hidden py-4">
             <motion.div
               ref={carouselTrackRef}
+              style={{ x: carouselX }}
               drag="x"
               dragConstraints={{ left: dragConstraintsLeft, right: 0 }}
               dragElastic={0.25}
               dragTransition={{ power: 0.3, timeConstant: 250 }}
               onDragStart={() => setIsDragging(true)}
               onDragEnd={() => setTimeout(() => setIsDragging(false), 50)}
-              className="flex gap-8 cursor-grab active:cursor-grabbing w-max px-4"
+              className="flex gap-8 cursor-grab active:cursor-grabbing w-max pl-4 pr-20"
             >
               {homepagePhotos.map((photo) => (
                 <button
@@ -327,7 +367,7 @@ export const PhotographySection = () => {
             exit={{ opacity: 0 }}
             ref={lightboxRef}
             tabIndex={-1}
-            className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/95 backdrop-blur-xl focus:outline-none"
+            className="fixed inset-0 z-[200] overflow-y-auto bg-stone-950/95 backdrop-blur-xl focus:outline-none"
             data-lenis-prevent
             role="dialog"
             aria-modal="true"
@@ -416,16 +456,34 @@ export const PhotographySection = () => {
                       )}
                     </div>
 
-                    {/* Location + date */}
-                    <div className="flex flex-col gap-2">
+                    {/* Location + date + frame details */}
+                    <div className="flex flex-col gap-2.5 pt-2 border-t border-white/10">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-stone-400 uppercase tracking-wider text-[10px] font-semibold">
+                          Collection
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-dawn-500/15 border border-dawn-400/25 text-dawn-300 text-[10px] font-bold uppercase tracking-wider">
+                          {selectedPhoto.category}
+                        </span>
+                      </div>
+                      {selectedPhoto.width > 0 && selectedPhoto.height > 0 && (
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-stone-400 uppercase tracking-wider text-[10px] font-semibold">
+                            Dimensions
+                          </span>
+                          <span className="text-stone-300 font-mono text-[11px]">
+                            {selectedPhoto.width} × {selectedPhoto.height}
+                          </span>
+                        </div>
+                      )}
                       {selectedPhoto.exif?.location && (
-                        <div className="flex items-center gap-2 text-xs text-stone-400">
-                          <MapPin className="w-3.5 h-3.5 text-dawn-500 shrink-0" />
+                        <div className="flex items-center gap-2 text-xs text-stone-300">
+                          <MapPin className="w-3.5 h-3.5 text-dawn-400 shrink-0" />
                           <span>{selectedPhoto.exif.location}</span>
                         </div>
                       )}
-                      <div className="flex items-center gap-2 text-xs text-stone-600">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <div className="flex items-center gap-2 text-xs text-stone-400">
+                        <Calendar className="w-3.5 h-3.5 text-stone-500 shrink-0" />
                         <span>{selectedPhoto.createdAt}</span>
                       </div>
                     </div>

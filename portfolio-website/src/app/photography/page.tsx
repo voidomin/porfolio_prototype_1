@@ -23,9 +23,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { galleryImages } from "@/data/portfolio";
 import { GalleryImage } from "@/types";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
 
 interface OptimizedImageProps {
   src: string;
@@ -288,16 +288,15 @@ export default function PhotographyGalleryPage() {
     });
   };
 
-  // Dynamic filter lists from database
-  const cameraOptions = Array.from(
-    new Set(galleryImages.map((img) => img.exif?.camera).filter(Boolean))
-  );
+  // Dynamic filter lists from live Google Drive or local gallery
+  const photos = useGalleryPhotos();
+  const cameraOptions = Array.from(new Set(photos.map((img) => img.exif?.camera).filter(Boolean)));
   const locationOptions = Array.from(
-    new Set(galleryImages.map((img) => img.exif?.location).filter(Boolean))
+    new Set(photos.map((img) => img.exif?.location).filter(Boolean))
   );
 
   // Filter photos based on parameters
-  const filteredPhotos = galleryImages.filter((photo) => {
+  const filteredPhotos = photos.filter((photo) => {
     const matchesCategory =
       activeCategory === "all" || photo.category.toLowerCase() === activeCategory.toLowerCase();
     const query = searchQuery.toLowerCase().trim();
@@ -947,7 +946,7 @@ export default function PhotographyGalleryPage() {
             onTouchEnd={handleTouchEnd}
             ref={lightboxRef}
             tabIndex={-1}
-            className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 md:p-8 bg-stone-950/98 backdrop-blur-xl focus:outline-none"
+            className="fixed inset-0 z-[200] flex items-center justify-center p-0 sm:p-4 md:p-8 bg-stone-950/98 backdrop-blur-xl focus:outline-none"
             role="dialog"
             aria-modal="true"
             aria-label={`${selectedPhoto.title || "Photo"} — full view`}
