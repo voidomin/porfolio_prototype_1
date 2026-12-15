@@ -79,6 +79,9 @@ export interface GalleryImage {
   height: number;
   featured: boolean;
   createdAt: string;
+  blurDataURL?: string;
+  location?: string;
+  coordinates?: { lat: number; lng: number };
   sourceFile?: string;
   crop?: { left: number; top: number; width: number; height: number } | null;
   adjustments?: {

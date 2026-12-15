@@ -1,4 +1,4 @@
-import type Lenis from "@studio-freight/lenis";
+import type Lenis from "lenis";
 
 /* ──────────────────────────────────────────────────────────
    Single shared Lenis instance, set once from SmoothScroll.tsx

@@ -16,6 +16,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import sharp from "sharp";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -112,7 +113,7 @@ async function fetchDriveFiles(apiKey, folderId) {
       q: query,
       key: apiKey,
       fields:
-        "nextPageToken,files(id,name,description,mimeType,createdTime,imageMediaMetadata(width,height,time,cameraMake,cameraModel,focalLength,aperture,exposureTime,isoSpeed))",
+        "nextPageToken,files(id,name,description,mimeType,createdTime,imageMediaMetadata(width,height,time,cameraMake,cameraModel,focalLength,aperture,exposureTime,isoSpeed,location(latitude,longitude)))",
       orderBy: "createdTime desc",
       pageSize: "100",
     });
@@ -130,6 +131,22 @@ async function fetchDriveFiles(apiKey, folderId) {
   } while (pageToken);
 
   return files;
+}
+
+async function generateBlurDataURL(src) {
+  try {
+    const thumbUrl = src.replace(/=w\d+$/, "=w320");
+    const res = await fetch(thumbUrl);
+    if (!res.ok) return undefined;
+    const buf = Buffer.from(await res.arrayBuffer());
+    const tiny = await sharp(buf)
+      .resize(16, 16, { fit: "inside" })
+      .webp({ quality: 45 })
+      .toBuffer();
+    return `data:image/webp;base64,${tiny.toString("base64")}`;
+  } catch {
+    return undefined;
+  }
 }
 
 async function generateCaption(genAI, src) {
@@ -249,6 +266,18 @@ async function main() {
     let category = existing?.category || legacy?.category || "nature";
     const featured = existing?.featured ?? i < 8;
     const location = existing?.location;
+    const driveLoc = meta?.location;
+    const coordinates =
+      existing?.coordinates ||
+      (typeof driveLoc?.latitude === "number" &&
+      typeof driveLoc?.longitude === "number" &&
+      (driveLoc.latitude !== 0 || driveLoc.longitude !== 0)
+        ? {
+            lat: Number(driveLoc.latitude.toFixed(4)),
+            lng: Number(driveLoc.longitude.toFixed(4)),
+          }
+        : undefined);
+    const blurDataURL = existing?.blurDataURL || (await generateBlurDataURL(src));
 
     if (existing) {
       keptCount++;
@@ -279,7 +308,9 @@ async function main() {
       width,
       height,
       featured,
+      ...(blurDataURL && { blurDataURL }),
       ...(location && { location }),
+      ...(coordinates && { coordinates }),
       ...(createdAt && { createdAt }),
       ...(exif && { exif }),
     });

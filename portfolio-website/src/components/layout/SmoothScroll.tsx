@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Lenis from "@studio-freight/lenis";
+import Lenis from "lenis";
 import { useReducedMotion } from "motion/react";
 import { setLenisInstance } from "@/lib/lenis";
 

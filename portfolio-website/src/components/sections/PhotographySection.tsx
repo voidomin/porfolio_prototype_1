@@ -314,10 +314,14 @@ export const PhotographySection = () => {
                           fill
                           sizes="(max-width: 640px) 180px, (max-width: 1024px) 240px, 280px"
                           quality={90}
+                          placeholder={photo.blurDataURL ? "blur" : "empty"}
+                          blurDataURL={photo.blurDataURL}
                           onLoad={() => markImageLoaded(photo.id)}
                           onError={() => markImageFailed(photo.id)}
                           className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 pointer-events-none ${
-                            loadedImages.has(photo.id) ? "opacity-100" : "opacity-0"
+                            loadedImages.has(photo.id) || photo.blurDataURL
+                              ? "opacity-100"
+                              : "opacity-0"
                           }`}
                         />
                       )}

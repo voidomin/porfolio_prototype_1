@@ -32,7 +32,6 @@ export async function generateMetadata(props: BlogPostPageProps): Promise<Metada
       title: post.title,
       description: post.excerpt,
       type: "article",
-      images: [{ url: post.image }],
     },
   };
 }

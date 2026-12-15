@@ -38,7 +38,7 @@ jest.mock("motion/react", () => {
 
 // Mock next/image to render standard img tags
 jest.mock("next/image", () => {
-  const MockImage = ({ priority, unoptimized, fill, ...props }: any) => {
+  const MockImage = ({ priority, unoptimized, fill, blurDataURL, placeholder, ...props }: any) => {
     // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
     return <img {...props} />;
   };

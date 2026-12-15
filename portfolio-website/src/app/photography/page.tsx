@@ -26,6 +26,7 @@ import Image from "next/image";
 import { GalleryImage } from "@/types";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { galleryImages } from "@/data/portfolio";
+import { PhotoStoryMap } from "@/components/photography/PhotoStoryMap";
 
 interface OptimizedImageProps {
   src: string;
@@ -36,6 +37,7 @@ interface OptimizedImageProps {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  blurDataURL?: string;
 }
 
 const OptimizedImage = ({
@@ -47,6 +49,7 @@ const OptimizedImage = ({
   className = "",
   sizes,
   priority = false,
+  blurDataURL,
 }: OptimizedImageProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -71,10 +74,12 @@ const OptimizedImage = ({
         priority={priority}
         sizes={sizes}
         quality={90}
+        placeholder={blurDataURL ? "blur" : "empty"}
+        blurDataURL={blurDataURL}
         onLoad={() => setIsLoaded(true)}
         onError={() => setHasError(true)}
         className={`transition-opacity duration-700 ease-out ${
-          isLoaded ? "opacity-100" : "opacity-0"
+          isLoaded || blurDataURL ? "opacity-100" : "opacity-0"
         } ${className}`}
       />
     </div>
@@ -133,6 +138,7 @@ const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridPr
                   height={photo.height || 1280}
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
                   priority={overallIdx < 4}
+                  blurDataURL={photo.blurDataURL}
                   className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
                 />
                 <div className="absolute inset-0 bg-stone-950/5 opacity-0 transition-opacity duration-200 md:group-hover:opacity-100" />
@@ -177,6 +183,7 @@ const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridPr
                 height={photo.height || 1280}
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
                 priority={overallIdx < 4}
+                blurDataURL={photo.blurDataURL}
                 className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
               />
 
@@ -203,7 +210,7 @@ export default function PhotographyGalleryPage() {
   const [photoIndex, setPhotoIndex] = useState<number>(0);
 
   // View and Filters States
-  const [viewMode, setViewMode] = useState<"grid" | "filmstrip">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "filmstrip" | "map">("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCamera, setFilterCamera] = useState("all");
   const [filterLocation, setFilterLocation] = useState("all");
@@ -572,6 +579,14 @@ export default function PhotographyGalleryPage() {
       );
     }
 
+    if (viewMode === "map") {
+      return (
+        <div className="px-4 sm:px-6 md:px-8 w-full">
+          <PhotoStoryMap photos={filteredPhotos} onSelectPhoto={openLightbox} />
+        </div>
+      );
+    }
+
     if (viewMode === "filmstrip") {
       return (
         <>
@@ -882,6 +897,17 @@ export default function PhotographyGalleryPage() {
                 >
                   Cinematic Filmstrip
                 </button>
+                <button
+                  onClick={() => setViewMode("map")}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition inline-flex items-center gap-1.5 ${
+                    viewMode === "map"
+                      ? "bg-white text-stone-950 shadow-md font-bold"
+                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-850"
+                  }`}
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  Story Map
+                </button>
               </div>
 
               {viewMode === "grid" && (
@@ -1013,7 +1039,7 @@ export default function PhotographyGalleryPage() {
                 <div
                   className="absolute inset-0 scale-110 blur-2xl opacity-30 pointer-events-none"
                   style={{
-                    backgroundImage: `url(${selectedPhoto.src})`,
+                    backgroundImage: `url(${selectedPhoto.blurDataURL || `/_next/image?url=${encodeURIComponent(selectedPhoto.src)}&w=640&q=50`})`,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                   }}
@@ -1026,14 +1052,19 @@ export default function PhotographyGalleryPage() {
                     </span>
                   </div>
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={selectedPhoto.src}
                     alt={selectedPhoto.alt}
+                    width={selectedPhoto.width || 1600}
+                    height={selectedPhoto.height || 1200}
+                    sizes="(max-width: 1024px) 100vw, 66vw"
+                    quality={90}
+                    placeholder={selectedPhoto.blurDataURL ? "blur" : "empty"}
+                    blurDataURL={selectedPhoto.blurDataURL}
                     onError={() => markImageFailed(selectedPhoto.id)}
-                    className="relative z-10 block max-w-full object-contain select-none"
+                    className="relative z-10 block max-w-full w-auto h-auto object-contain select-none"
                     style={{ maxHeight: "min(72vh, 55vw)" }}
-                    draggable="false"
+                    draggable={false}
                   />
                 )}
 
@@ -1044,7 +1075,7 @@ export default function PhotographyGalleryPage() {
                     style={{
                       left: `${loupePos.x - 88}px`,
                       top: `${loupePos.y - 88}px`,
-                      backgroundImage: `url(${selectedPhoto.src})`,
+                      backgroundImage: `url(/_next/image?url=${encodeURIComponent(selectedPhoto.src)}&w=1920&q=90)`,
                       backgroundSize: zoomBgSize,
                       backgroundPosition: `${zoomPos.x}% ${zoomPos.y}%`,
                     }}

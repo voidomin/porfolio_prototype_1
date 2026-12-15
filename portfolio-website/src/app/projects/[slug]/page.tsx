@@ -44,7 +44,6 @@ export async function generateMetadata(props: ProjectPageProps): Promise<Metadat
       title: `${project.title} — Case Study`,
       description: project.description,
       type: "article",
-      images: [{ url: project.image }],
     },
     twitter: {
       card: "summary_large_image",
