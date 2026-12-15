@@ -133,6 +133,40 @@ async function fetchDriveFiles(apiKey, folderId) {
   return files;
 }
 
+async function geocodePlaceName(placeName) {
+  if (!placeName) return undefined;
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(placeName)}`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": "goldenhourlabs-portfolio-sync/1.0" },
+    });
+    if (!res.ok) return undefined;
+    const rows = await res.json();
+    const first = Array.isArray(rows) ? rows[0] : null;
+    if (first && first.lat && first.lon) {
+      return {
+        lat: Number(Number(first.lat).toFixed(4)),
+        lng: Number(Number(first.lon).toFixed(4)),
+      };
+    }
+  } catch {
+    // Non-fatal: leave unpinned if offline or geocoder unavailable
+  }
+  return undefined;
+}
+
+/** Extract an explicit place name from a Google Drive description such as
+ *  "Location: Varanasi, Uttar Pradesh" or a short place-only description. */
+function extractLocationHint(driveDesc) {
+  if (!driveDesc) return undefined;
+  const trimmed = driveDesc.trim();
+  const explicit = trimmed.match(/location\s*:\s*([^\n|]+)/i);
+  if (explicit) return explicit[1].trim();
+  // Short plain place name (e.g. "Kanyakumari, Tamil Nadu") with no sentence punctuation
+  if (trimmed.length <= 60 && !/[.!?]/.test(trimmed)) return trimmed;
+  return undefined;
+}
+
 async function generateBlurDataURL(src) {
   try {
     const thumbUrl = src.replace(/=w\d+$/, "=w320");
@@ -265,9 +299,9 @@ async function main() {
     let alt = existing?.alt || legacy?.alt || `${title} — photography by Akash`;
     let category = existing?.category || legacy?.category || "nature";
     const featured = existing?.featured ?? i < 8;
-    const location = existing?.location;
+    const location = existing?.location || extractLocationHint(file.description);
     const driveLoc = meta?.location;
-    const coordinates =
+    let coordinates =
       existing?.coordinates ||
       (typeof driveLoc?.latitude === "number" &&
       typeof driveLoc?.longitude === "number" &&
@@ -277,6 +311,12 @@ async function main() {
             lng: Number(driveLoc.longitude.toFixed(4)),
           }
         : undefined);
+    if (!coordinates && location) {
+      console.log(`  Geocoding "${location}" for ${file.name}...`);
+      coordinates = await geocodePlaceName(location);
+    }
+    const mergedExif =
+      exif || location ? { ...(exif || {}), ...(location ? { location } : {}) } : undefined;
     const blurDataURL = existing?.blurDataURL || (await generateBlurDataURL(src));
 
     if (existing) {
@@ -312,7 +352,7 @@ async function main() {
       ...(location && { location }),
       ...(coordinates && { coordinates }),
       ...(createdAt && { createdAt }),
-      ...(exif && { exif }),
+      ...(mergedExif && { exif: mergedExif }),
     });
   }
 

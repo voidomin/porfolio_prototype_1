@@ -10,13 +10,19 @@
     "height": 3233,
     "featured": true,
     "blurDataURL": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAABQAgCdASoQAAoAAwBSJbACdAYwTa+YSGYvywAA/sEA/WRotUhHmmmtaySCyfCGTtaVvKfuXlXqG5v9dmlhpuIJ/Sc605CJUdM0sSpIcDyERARQDuhb81rrw7QcaV1io8NovxurqZ9Hg4xi9xnr+AAA",
+    "location": "Kumbh Mela, Varanasi · Uttar Pradesh",
+    "coordinates": {
+      "lat": 25.3176,
+      "lng": 82.9739
+    },
     "createdAt": "2019-02-10",
     "exif": {
       "camera": "SONY ILCE-7RM3",
       "focalLength": "28mm",
       "aperture": "f/3.5",
       "shutterSpeed": "1/1250s",
-      "iso": "320"
+      "iso": "320",
+      "location": "Kumbh Mela, Varanasi · Uttar Pradesh"
     }
   },
   {
@@ -30,7 +36,15 @@
     "height": 4659,
     "featured": true,
     "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAwAgCdASoLABAAAwBSJbACdLoAAoLSMv3fAAD+yAjr3v3dv45i12MmqY7l5+PC9lXaSUrk3edHc6dVMGhOHAJKaFTL4oZEj1IZ5KtkocB/8NCAw2N0bb20MC58kL/HhJK1LYfzo3hFwAAA",
-    "createdAt": "2025-02-17"
+    "location": "Visakhapatnam, Andhra Pradesh",
+    "coordinates": {
+      "lat": 17.6868,
+      "lng": 83.2185
+    },
+    "createdAt": "2025-02-17",
+    "exif": {
+      "location": "Visakhapatnam, Andhra Pradesh"
+    }
   },
   {
     "id": "gdrive-1nt7k-PgUPEfIRCmv_y4_BFB0lpShin7J",
@@ -43,7 +57,15 @@
     "height": 3264,
     "featured": true,
     "blurDataURL": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAQCdASoQAAwAAwBSJaAC7ADadW/0boAA/gS8i3Mw2MYLtBecKeKFmDgD1YHJGqdHXUujkhe0aaExH6mQQfcmyqlnzC3Zi7dYWFOeyDkXgNfcMUKsP18AAAA=",
-    "createdAt": "2025-02-17"
+    "location": "Gir Forest, Gujarat",
+    "coordinates": {
+      "lat": 21.1243,
+      "lng": 70.8242
+    },
+    "createdAt": "2025-02-17",
+    "exif": {
+      "location": "Gir Forest, Gujarat"
+    }
   },
   {
     "id": "gdrive-1-6D1z3gZ1q4xJK6sIJWq4JUWy3IwrGmZ",
@@ -56,13 +78,19 @@
     "height": 5504,
     "featured": true,
     "blurDataURL": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADwAQCdASoQAAoAAwBSJaQAAlw2LCa7iAAA/vrv+0BCFq117Y97Hr/bVBmvV/i/KE7gV06n+TMYXUpIpc996fypIjHWqiAJMWZ7UAAA",
+    "location": "Kanyakumari, Tamil Nadu",
+    "coordinates": {
+      "lat": 8.0883,
+      "lng": 77.5385
+    },
     "createdAt": "2017-05-16",
     "exif": {
       "camera": "NIKON CORPORATION NIKON D850",
       "focalLength": "28mm",
       "aperture": "f/3.5",
       "shutterSpeed": "1/100s",
-      "iso": "4000"
+      "iso": "4000",
+      "location": "Kanyakumari, Tamil Nadu"
     }
   },
   {
@@ -76,13 +104,19 @@
     "height": 5504,
     "featured": true,
     "blurDataURL": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoQAAoAAwBSJaQAAuuR1BNMXVQA/vrvCoRGjJPDJ/RK/kpwON+MnWhJmFut/zrofTbf3bTQOVTH6fwpIzasE0VWriF/MEcAXbCKRrDJHw4AAA==",
+    "location": "Kanyakumari, Tamil Nadu",
+    "coordinates": {
+      "lat": 8.0883,
+      "lng": 77.5385
+    },
     "createdAt": "2017-05-16",
     "exif": {
       "camera": "NIKON CORPORATION NIKON D850",
       "focalLength": "28mm",
       "aperture": "f/3.5",
       "shutterSpeed": "1/200s",
-      "iso": "4000"
+      "iso": "4000",
+      "location": "Kanyakumari, Tamil Nadu"
     }
   }
 ]
