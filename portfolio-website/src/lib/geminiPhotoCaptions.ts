@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import fs from "fs";
 import path from "path";
+import seedCaptions from "@/data/drive-captions.json";
 import type { GalleryCategory, GalleryImage } from "@/types";
 
 const VALID_CATEGORIES = new Set<GalleryCategory>([
@@ -25,6 +26,11 @@ let diskLoaded = false;
 function loadDiskCache() {
   if (diskLoaded) return;
   diskLoaded = true;
+  // Seed from the bundled JSON cache first so serverless deployments (Vercel)
+  // serve already-curated captions immediately with zero cold-start latency.
+  for (const [k, v] of Object.entries(seedCaptions as Record<string, CachedCaption>)) {
+    if (v?.title) memoryCache.set(k, v);
+  }
   try {
     if (fs.existsSync(CACHE_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(CACHE_FILE, "utf-8")) as Record<
@@ -122,18 +128,20 @@ Format:
  *  MAC04250C) using Gemini Vision, caching each generated caption permanently
  *  by photo ID so credits are only spent once per image. */
 export async function enrichDrivePhotosWithGemini(photos: GalleryImage[]): Promise<GalleryImage[]> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || process.env.NODE_ENV === "test") return photos;
+  if (process.env.NODE_ENV === "test") return photos;
 
   loadDiskCache();
 
-  const needsCaption = photos.filter((p) => {
-    const existing = memoryCache.get(p.id);
-    if (existing && existing.category) return false;
-    return !p.description && isRawCameraFilename(p.title);
-  });
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const needsCaption = apiKey
+    ? photos.filter((p) => {
+        const existing = memoryCache.get(p.id);
+        if (existing && existing.category) return false;
+        return !p.description && isRawCameraFilename(p.title);
+      })
+    : [];
 
-  if (needsCaption.length > 0) {
+  if (apiKey && needsCaption.length > 0) {
     const genAI = new GoogleGenerativeAI(apiKey);
     // Cap per-request batch to 6 photos to keep response latency snappy
     const batch = needsCaption.slice(0, 6);
