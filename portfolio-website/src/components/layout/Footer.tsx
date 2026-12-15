@@ -1,14 +1,34 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "motion/react";
-import { Star } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { Star, Moon, RotateCcw, Sun, CloudFog, CloudRain, Snowflake } from "lucide-react";
 // lucide-react dropped brand/logo icons (Github, Linkedin) in its v1
 // rewrite; react-icons still bundles the same Lucide icon set including
 // these, so pulling just these two from there keeps the identical outline
 // style without adding a visually inconsistent icon set.
 import { LuGithub, LuLinkedin } from "react-icons/lu";
 import { socialLinks, personalProfile, navigationItems } from "@/data/portfolio";
+import {
+  getLunarPhase,
+  getLunarPhaseFromCycle,
+  LUNAR_SYNODIC_DAYS,
+  type LunarPhaseInfo,
+} from "@/lib/lunarPhase";
+import type { WeatherCondition } from "@/lib/weather";
+
+interface LiveWeatherInfo {
+  condition: WeatherCondition;
+  temperatureC: number | null;
+  city: string;
+}
+
+const WEATHER_META: Record<WeatherCondition, { label: string; icon: typeof Sun }> = {
+  clear: { label: "Clear", icon: Sun },
+  mist: { label: "Mist", icon: CloudFog },
+  rain: { label: "Rain", icon: CloudRain },
+  snow: { label: "Snow", icon: Snowflake },
+};
 
 /* ──────────────────────────────────────────────────────────
    Footer – "Night Falls"
@@ -37,10 +57,59 @@ export const Footer = () => {
   const [stars] = useState(() => generateFooterStars(30));
   const [shootingStar, setShootingStar] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [todayLunar, setTodayLunar] = useState<LunarPhaseInfo | null>(null);
+  const [overridePhase, setOverridePhase] = useState<number | null>(null);
+  const [liveWeather, setLiveWeather] = useState<LiveWeatherInfo>({
+    condition: "clear",
+    temperatureC: null,
+    city: "Local sky",
+  });
+  const [overrideWeather, setOverrideWeather] = useState<WeatherCondition | null>(null);
+  const [openControl, setOpenControl] = useState<"moon" | "weather" | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    setTodayLunar(getLunarPhase(new Date()));
+
+    if (typeof fetch !== "function") return;
+    let cancelled = false;
+    fetch("/api/weather")
+      .then((res) => (res.ok ? (res.json() as Promise<LiveWeatherInfo>) : null))
+      .then((data) => {
+        if (!cancelled && data?.condition) {
+          setLiveWeather(data);
+          globalThis.dispatchEvent(
+            new CustomEvent("nature-weather-change", { detail: { condition: data.condition } })
+          );
+        }
+      })
+      .catch(() => {
+        // Keep clear default silently
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const displayedLunar =
+    overridePhase !== null ? getLunarPhaseFromCycle(overridePhase) : todayLunar;
+  const activeWeather: WeatherCondition = overrideWeather ?? liveWeather.condition;
+  const ActiveWeatherIcon = WEATHER_META[activeWeather].icon;
+
+  const applyLunarPhase = (nextPhase: number | null) => {
+    setOverridePhase(nextPhase);
+    globalThis.dispatchEvent(
+      new CustomEvent("nature-lunar-phase-override", { detail: { phase: nextPhase } })
+    );
+  };
+
+  const applyWeather = (nextCondition: WeatherCondition | null) => {
+    setOverrideWeather(nextCondition);
+    const resolved = nextCondition ?? liveWeather.condition;
+    globalThis.dispatchEvent(
+      new CustomEvent("nature-weather-change", { detail: { condition: resolved } })
+    );
+  };
 
   const handleHover = () => {
     if (!shootingStar) {
@@ -54,7 +123,7 @@ export const Footer = () => {
       className="relative overflow-hidden"
       style={{
         background:
-          "linear-gradient(180deg, rgba(26, 10, 9, 0.5) 0%, rgba(15, 13, 46, 0.7) 30%, rgba(10, 8, 32, 0.85) 100%)",
+          "linear-gradient(180deg, rgba(26, 10, 9, 0.55) 0%, rgba(18, 12, 38, 0.78) 28%, rgba(10, 8, 32, 0.94) 100%)",
       }}
       onMouseEnter={handleHover}
     >
@@ -134,14 +203,6 @@ export const Footer = () => {
             </a>
           </nav>
 
-          <p className="text-xs text-night-300/60 mb-8 -mt-4">
-            Press{" "}
-            <kbd className="font-mono text-[10px] border border-night-400/20 rounded px-1.5 py-0.5">
-              ⌘K
-            </kbd>{" "}
-            to jump anywhere
-          </p>
-
           {/* Social links as constellation */}
           <div className="flex justify-center gap-4 mb-8">
             {socialLinks.map((link) => {
@@ -164,6 +225,166 @@ export const Footer = () => {
               );
             })}
           </div>
+
+          {/* Tonight's Sky — Interactive Lunar Phase & Live Local Weather Controls */}
+          {mounted && displayedLunar && (
+            <div className="mb-8 flex flex-col items-center">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setOpenControl((prev) => (prev === "moon" ? null : "moon"))}
+                  aria-expanded={openControl === "moon"}
+                  className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-night-300/20 text-xs text-night-200 transition-colors cursor-pointer"
+                >
+                  <Moon className="w-3.5 h-3.5 text-night-300" />
+                  <span>
+                    {overridePhase === null ? "Tonight" : "Preview"} ·{" "}
+                    <strong className="font-semibold text-white">{displayedLunar.name}</strong> (
+                    {Math.round(displayedLunar.illumination * 100)}% lit)
+                  </span>
+                  <span className="text-night-400 text-[10px] uppercase tracking-wider ml-1">
+                    {openControl === "moon" ? "Hide" : "Moon"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenControl((prev) => (prev === "weather" ? null : "weather"))}
+                  aria-expanded={openControl === "weather"}
+                  className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-night-300/20 text-xs text-night-200 transition-colors cursor-pointer"
+                >
+                  <ActiveWeatherIcon className="w-3.5 h-3.5 text-dawn-300" />
+                  <span>
+                    {overrideWeather === null ? liveWeather.city : "Preview"}
+                    {overrideWeather === null && liveWeather.temperatureC !== null
+                      ? ` · ${liveWeather.temperatureC}°C`
+                      : ""}{" "}
+                    ·{" "}
+                    <strong className="font-semibold text-white">
+                      {WEATHER_META[activeWeather].label}
+                    </strong>
+                  </span>
+                  <span className="text-night-400 text-[10px] uppercase tracking-wider ml-1">
+                    {openControl === "weather" ? "Hide" : "Weather"}
+                  </span>
+                </button>
+              </div>
+
+              <AnimatePresence mode="wait">
+                {openControl === "moon" && (
+                  <motion.div
+                    key="moon-panel"
+                    initial={{ opacity: 0, height: 0, y: -6 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
+                    className="overflow-hidden w-full max-w-sm mt-3"
+                  >
+                    <div className="rounded-2xl bg-night-950/80 backdrop-blur-md border border-night-300/20 p-4 shadow-xl space-y-3">
+                      <div className="flex items-center justify-between text-[11px] text-night-300/80">
+                        <span className="font-mono">
+                          Day {(displayedLunar.phase * LUNAR_SYNODIC_DAYS).toFixed(1)} /{" "}
+                          {LUNAR_SYNODIC_DAYS.toFixed(1)}
+                        </span>
+                        {overridePhase !== null && (
+                          <button
+                            type="button"
+                            onClick={() => applyLunarPhase(null)}
+                            className="inline-flex items-center gap-1 text-dawn-300 hover:text-dawn-200 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Reset to tonight
+                          </button>
+                        )}
+                      </div>
+
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={displayedLunar.phase}
+                        aria-label="Scrub lunar phase cycle"
+                        onChange={(e) => applyLunarPhase(Number(e.target.value))}
+                        className="w-full accent-indigo-300 cursor-pointer"
+                      />
+
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {[
+                          { label: "New", phase: 0.0 },
+                          { label: "First Qtr", phase: 0.25 },
+                          { label: "Full Moon", phase: 0.5 },
+                          { label: "Last Qtr", phase: 0.75 },
+                        ].map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => applyLunarPhase(preset.phase)}
+                            className="px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.16] border border-white/10 text-[10px] font-semibold uppercase tracking-wider text-night-100 transition-colors cursor-pointer"
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {openControl === "weather" && (
+                  <motion.div
+                    key="weather-panel"
+                    initial={{ opacity: 0, height: 0, y: -6 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
+                    className="overflow-hidden w-full max-w-sm mt-3"
+                  >
+                    <div className="rounded-2xl bg-night-950/80 backdrop-blur-md border border-night-300/20 p-4 shadow-xl space-y-3">
+                      <div className="flex items-center justify-between text-[11px] text-night-300/80">
+                        <span>
+                          {overrideWeather === null
+                            ? `Synced to ${liveWeather.city}`
+                            : "Previewing atmosphere"}
+                        </span>
+                        {overrideWeather !== null && (
+                          <button
+                            type="button"
+                            onClick={() => applyWeather(null)}
+                            className="inline-flex items-center gap-1 text-dawn-300 hover:text-dawn-200 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Use live weather
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {(["clear", "mist", "rain", "snow"] as const).map((cond) => {
+                          const Icon = WEATHER_META[cond].icon;
+                          const isSelected = activeWeather === cond;
+                          return (
+                            <button
+                              key={cond}
+                              type="button"
+                              onClick={() => applyWeather(cond)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer border ${
+                                isSelected
+                                  ? "bg-dawn-400/20 border-dawn-300/50 text-white"
+                                  : "bg-white/[0.06] hover:bg-white/[0.15] border-white/10 text-night-200"
+                              }`}
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                              {WEATHER_META[cond].label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
 
           {/* Divider */}
           <div className="flex items-center justify-center gap-4 mb-6">

@@ -22,44 +22,93 @@ export const SoundscapeManager = () => {
   const masterGainRef = useRef<GainNode | null>(null);
 
   const windGainRef = useRef<GainNode | null>(null);
+  const birdGainRef = useRef<GainNode | null>(null);
+  const riverGainRef = useRef<GainNode | null>(null);
+  const rainGainRef = useRef<GainNode | null>(null);
   const cricketGainRef = useRef<GainNode | null>(null);
   const fireGainRef = useRef<GainNode | null>(null);
 
   // Synthesis engine sources
   const windSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const windLFORef = useRef<OscillatorNode | null>(null);
+  const riverSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const riverLFORef = useRef<OscillatorNode | null>(null);
+  const rainSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const weatherConditionRef = useRef<string>("clear");
 
-  // Active timers for insect/fire scheduling loops
+  // Active timers for insect/fire/bird scheduling loops
   const schedulerTimersRef = useRef<number[]>([]);
   // Function refs so the visibility handler can restart the scheduling chains
   // without recreating startSoundscape's closures
+  const scheduleBirdsRef = useRef<(() => void) | null>(null);
   const scheduleCricketsRef = useRef<(() => void) | null>(null);
   const scheduleCampfireRef = useRef<(() => void) | null>(null);
+  const lastDayTimeRef = useRef(0);
 
-  // Adjust volume levels dynamically based on scroll — direct listener, no state re-renders
+  const applyMixForDayTime = useCallback((t: number) => {
+    lastDayTimeRef.current = t;
+    if (!isPlayingRef.current || !audioCtxRef.current) return;
+
+    const now = audioCtxRef.current.currentTime;
+
+    // Gentle mountain breeze strongest at Dawn & Meadow, quiet at night
+    let targetWind = 0.22;
+    if (t > 0.45) targetWind = 0.14;
+    if (t > 0.78) targetWind = 0.06;
+
+    // Morning birdsong active during Dawn & Forest Morning (0.0 -> 0.36)
+    const targetBirds = t < 0.36 ? Math.max(0, 0.22 * (1 - t / 0.36)) : 0;
+
+    // Alpine river water murmur peaks right over Chapter 4 (#projects lake shimmer: 0.40 -> 0.68)
+    let targetRiver = 0;
+    if (t >= 0.38 && t <= 0.72) {
+      const distFromPeak = Math.abs(t - 0.54) / 0.18;
+      targetRiver = Math.max(0, 0.2 * (1 - distFromPeak));
+    }
+
+    // Crickets & campfire arrive as sunset finishes and the 3D Moon rises (t >= 0.74)
+    const targetCrickets = t >= 0.72 ? Math.min(0.24, (t - 0.72) * 1.1) : 0;
+    let targetFire = 0;
+    if (t >= 0.78) targetFire = Math.min(0.32, (t - 0.78) * 2.0);
+    if (t > 0.96) targetFire = 0.14;
+
+    windGainRef.current?.gain.linearRampToValueAtTime(targetWind, now + 0.5);
+    birdGainRef.current?.gain.linearRampToValueAtTime(targetBirds, now + 0.5);
+    riverGainRef.current?.gain.linearRampToValueAtTime(targetRiver, now + 0.5);
+    rainGainRef.current?.gain.linearRampToValueAtTime(
+      weatherConditionRef.current === "rain" ? 0.14 : 0,
+      now + 0.6
+    );
+    cricketGainRef.current?.gain.linearRampToValueAtTime(targetCrickets, now + 0.5);
+    fireGainRef.current?.gain.linearRampToValueAtTime(targetFire, now + 0.5);
+  }, []);
+
+  // Sync to the 3D world's chapter-normalized dayTime, weather mode, and scrollYProgress fallback
   useEffect(() => {
-    return scrollYProgress.on("change", (v) => {
-      if (!isPlayingRef.current) return;
-
-      const now = audioCtxRef.current?.currentTime || 0;
-
-      let targetWind = 0.25;
-      if (v > 0.4) targetWind = 0.15;
-      if (v > 0.75) targetWind = 0.05;
-
-      let targetCrickets = 0.0;
-      if (v >= 0.35) targetCrickets = Math.min(0.2, (v - 0.35) * 0.5);
-      if (v >= 0.7) targetCrickets = 0.22;
-
-      let targetFire = 0.0;
-      if (v >= 0.7) targetFire = Math.min(0.35, (v - 0.7) * 1.5);
-      if (v > 0.95) targetFire = 0.1;
-
-      windGainRef.current?.gain.linearRampToValueAtTime(targetWind, now + 0.5);
-      cricketGainRef.current?.gain.linearRampToValueAtTime(targetCrickets, now + 0.5);
-      fireGainRef.current?.gain.linearRampToValueAtTime(targetFire, now + 0.5);
+    const handleDayTime = (event: Event) => {
+      const detail = (event as CustomEvent<{ dayTime: number }>).detail;
+      if (typeof detail?.dayTime === "number") {
+        applyMixForDayTime(detail.dayTime);
+      }
+    };
+    const handleWeather = (event: Event) => {
+      const detail = (event as CustomEvent<{ condition: string }>).detail;
+      if (detail?.condition) {
+        weatherConditionRef.current = detail.condition;
+        applyMixForDayTime(lastDayTimeRef.current);
+      }
+    };
+    globalThis.addEventListener("nature-day-time", handleDayTime);
+    globalThis.addEventListener("nature-weather-change", handleWeather);
+    const unsubScroll = scrollYProgress.on("change", (v) => {
+      applyMixForDayTime(v);
     });
-  }, [scrollYProgress]);
+    return () => {
+      globalThis.removeEventListener("nature-day-time", handleDayTime);
+      globalThis.removeEventListener("nature-weather-change", handleWeather);
+      unsubScroll();
+    };
+  }, [scrollYProgress, applyMixForDayTime]);
 
   // Direct cleanup of sound synthesis nodes and timers
   const cleanupSoundscape = useCallback(() => {
@@ -69,16 +118,22 @@ export const SoundscapeManager = () => {
     schedulerTimersRef.current.forEach((t) => clearTimeout(t));
     schedulerTimersRef.current = [];
 
-    // Stop and null wind sources
+    // Stop and null wind, river & rain sources
     try {
       windSourceRef.current?.stop();
       windLFORef.current?.stop();
+      riverSourceRef.current?.stop();
+      riverLFORef.current?.stop();
+      rainSourceRef.current?.stop();
     } catch {
       // Already stopped/closed — safe to ignore.
     }
 
     windSourceRef.current = null;
     windLFORef.current = null;
+    riverSourceRef.current = null;
+    riverLFORef.current = null;
+    rainSourceRef.current = null;
 
     // Close Audio Context safely
     try {
@@ -110,9 +165,24 @@ export const SoundscapeManager = () => {
 
       // Channel Nodes
       const windGain = ctx.createGain();
-      windGain.gain.setValueAtTime(0.25, ctx.currentTime);
+      windGain.gain.setValueAtTime(0.22, ctx.currentTime);
       windGain.connect(masterGain);
       windGainRef.current = windGain;
+
+      const birdGain = ctx.createGain();
+      birdGain.gain.setValueAtTime(0.2, ctx.currentTime);
+      birdGain.connect(masterGain);
+      birdGainRef.current = birdGain;
+
+      const riverGain = ctx.createGain();
+      riverGain.gain.setValueAtTime(0, ctx.currentTime);
+      riverGain.connect(masterGain);
+      riverGainRef.current = riverGain;
+
+      const rainGain = ctx.createGain();
+      rainGain.gain.setValueAtTime(0, ctx.currentTime);
+      rainGain.connect(masterGain);
+      rainGainRef.current = rainGain;
 
       const cricketGain = ctx.createGain();
       cricketGain.gain.setValueAtTime(0, ctx.currentTime);
@@ -163,6 +233,78 @@ export const SoundscapeManager = () => {
       windLFO.start(0);
       windSourceRef.current = windNoise;
       windLFORef.current = windLFO;
+
+      // 3b. SYNTHESIZE ALPINE RIVER WATER MURMUR (Chapter 4 #projects)
+      const riverNoise = ctx.createBufferSource();
+      riverNoise.buffer = noiseBuffer;
+      riverNoise.loop = true;
+
+      const riverFilter = ctx.createBiquadFilter();
+      riverFilter.type = "bandpass";
+      riverFilter.frequency.setValueAtTime(820, ctx.currentTime);
+      riverFilter.Q.setValueAtTime(0.9, ctx.currentTime);
+
+      const riverLFO = ctx.createOscillator();
+      riverLFO.frequency.setValueAtTime(0.32, ctx.currentTime);
+      const riverLFOGain = ctx.createGain();
+      riverLFOGain.gain.setValueAtTime(220, ctx.currentTime);
+
+      riverNoise.connect(riverFilter);
+      riverFilter.connect(riverGain);
+      riverLFO.connect(riverLFOGain);
+      riverLFOGain.connect(riverFilter.frequency);
+      riverNoise.start(0);
+      riverLFO.start(0);
+      riverSourceRef.current = riverNoise;
+      riverLFORef.current = riverLFO;
+
+      // 3b-ii. SYNTHESIZE SOFT ALPINE RAIN SHOWER (active when weather = rain)
+      const rainNoise = ctx.createBufferSource();
+      rainNoise.buffer = noiseBuffer;
+      rainNoise.loop = true;
+
+      const rainFilter = ctx.createBiquadFilter();
+      rainFilter.type = "highpass";
+      rainFilter.frequency.setValueAtTime(1400, ctx.currentTime);
+      rainFilter.Q.setValueAtTime(0.6, ctx.currentTime);
+
+      rainNoise.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainNoise.start(0);
+      rainSourceRef.current = rainNoise;
+
+      // 3c. SYNTHESIZE DELICATE DAWN BIRDSONG (Dawn & Forest Morning)
+      const scheduleBirds = () => {
+        if (!isPlayingRef.current || !audioCtxRef.current) return;
+        const bCtx = audioCtxRef.current;
+        const now = bCtx.currentTime;
+        const noteCount = 2 + Math.floor(Math.random() * 2);
+        const startFreq = 2200 + Math.random() * 900;
+
+        for (let n = 0; n < noteCount; n++) {
+          const t0 = now + n * 0.16;
+          const osc = bCtx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(startFreq, t0);
+          osc.frequency.exponentialRampToValueAtTime(startFreq * 1.28, t0 + 0.06);
+          osc.frequency.exponentialRampToValueAtTime(startFreq * 0.92, t0 + 0.13);
+
+          const env = bCtx.createGain();
+          env.gain.setValueAtTime(0, t0);
+          env.gain.linearRampToValueAtTime(0.06, t0 + 0.02);
+          env.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+
+          osc.connect(env);
+          env.connect(birdGain);
+          osc.start(t0);
+          osc.stop(t0 + 0.16);
+        }
+
+        const interval = 2800 + Math.random() * 3200;
+        const timerId = window.setTimeout(scheduleBirds, interval);
+        schedulerTimersRef.current.push(timerId);
+      };
+      scheduleBirdsRef.current = scheduleBirds;
 
       // 4. SYNTHESIZE DYNAMIC COZY CRICKETS
       const scheduleCrickets = () => {
@@ -256,13 +398,15 @@ export const SoundscapeManager = () => {
       // Warm, smooth master fade-in over 1.5 seconds to avoid audio shocks
       masterGain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 1.5);
 
-      // Start scheduling loops
+      // Start scheduling loops and apply current dayTime mix immediately
+      applyMixForDayTime(lastDayTimeRef.current);
+      scheduleBirds();
       scheduleCrickets();
       scheduleCampfire();
     } catch (err) {
       console.warn("Failed to initialize procedural soundscape engine:", err);
     }
-  }, []);
+  }, [applyMixForDayTime]);
 
   // Gracefully stop the soundscape with a fade-out to prevent loud pops
   const stopSoundscape = useCallback(() => {

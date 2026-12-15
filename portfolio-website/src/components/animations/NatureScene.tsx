@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence, useTransform, useMotionValue, useSpring } from "motion/react";
 import { useScrollContext } from "@/contexts/ScrollContext";
 import { useIsDesktopPointer } from "@/hooks/useIsDesktopPointer";
+import { useSafeReducedMotion } from "@/hooks/useSafeReducedMotion";
+import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
+
+const LivingNatureScene = dynamic(() => import("@/components/three/LivingNatureScene"), {
+  ssr: false,
+});
 
 /* ──────────────────────────────────────────────────────────
    NatureScene – fixed parallax background painting the full
@@ -19,6 +26,7 @@ const SKY_GRADIENTS: Record<string, string> = {
   projects: "linear-gradient(180deg, #bbdefb 0%, #90caf9 30%, #64b5f6 60%, #42a5f5 100%)",
   publications: "linear-gradient(180deg, #fce8e6 0%, #f5b3af 40%, #e05d57 70%, #762b2a 100%)",
   photography: "linear-gradient(180deg, #fcdfa8 0%, #fbad60 40%, #e05d57 70%, #762b2a 100%)",
+  writing: "linear-gradient(180deg, #3b1d45 0%, #24143e 45%, #120e30 100%)",
   contact: "linear-gradient(180deg, #1a1145 0%, #0f0d2e 40%, #0a0820 100%)",
 };
 
@@ -29,8 +37,45 @@ const SECTION_IDS = [
   "projects",
   "publications",
   "photography",
+  "writing",
   "contact",
 ];
+
+function lerpPiecewise(p: number, inputs: number[], outputs: number[]): number {
+  if (p <= inputs[0]) return outputs[0];
+  const last = inputs.length - 1;
+  if (p >= inputs[last]) return outputs[last];
+  for (let i = 0; i < last; i++) {
+    const a = inputs[i];
+    const b = inputs[i + 1];
+    if (p >= a && p <= b) {
+      const span = b - a;
+      const t = span > 0.0001 ? (p - a) / span : 0;
+      return outputs[i] + (outputs[i + 1] - outputs[i]) * t;
+    }
+  }
+  return outputs[last];
+}
+
+interface ChapterMilestones {
+  about: number;
+  skills: number;
+  projects: number;
+  publications: number;
+  photography: number;
+  sunsetDone: number;
+  contact: number;
+}
+
+const DEFAULT_MILESTONES: ChapterMilestones = {
+  about: 0.14,
+  skills: 0.3,
+  projects: 0.5,
+  publications: 0.68,
+  photography: 0.77,
+  sunsetDone: 0.84,
+  contact: 0.92,
+};
 
 const STARS_COUNT = 60;
 
@@ -167,17 +212,13 @@ export const NatureScene = () => {
   const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [activeSky, setActiveSky] = useState(SKY_GRADIENTS.home);
-  // Defaults to false — this scene's own flat mountains/mist stay visible
-  // (today's look) until HeroSection confirms its 3D scene has actually
-  // mounted. Never true on mobile/reduced-motion, since HeroScene never
-  // mounts there — this fallback path is untouched for those visitors.
-  const [hero3dActive, setHero3dActive] = useState(false);
   const [wishBursts, setWishBursts] = useState<WishBurst[]>([]);
   const wishIdRef = useRef(0);
-  // Pointer-fine only — parallax is meaningless without a mouse/trackpad,
-  // and this stays width-independent (width threshold 0) since it's purely
-  // about input precision, not viewport size.
   const isDesktopPointer = useIsDesktopPointer(0);
+  const isDesktop3d = useIsDesktopPointer(768);
+  const prefersReducedMotion = useSafeReducedMotion();
+
+  const use3dWorld = mounted && isDesktop3d && !prefersReducedMotion;
 
   useEffect(() => {
     setMounted(true);
@@ -216,25 +257,6 @@ export const NatureScene = () => {
   const starParallaxX = useTransform(springX, (v) => v * 8);
   const starParallaxY = useTransform(springY, (v) => v * 5);
 
-  // HeroSection dispatches this once its own mount-gating (desktop +
-  // non-reduced-motion + near-viewport + idle-callback-ready) resolves —
-  // reusing this codebase's existing CustomEvent decoupling convention
-  // (same shape as the nature-campfire-* events) instead of duplicating
-  // that gating logic here, which would drift out of sync over time.
-  useEffect(() => {
-    const handleHeroSceneActive = (event: Event) => {
-      const detail = (event as CustomEvent<{ active: boolean }>).detail;
-      setHero3dActive(Boolean(detail?.active));
-    };
-    globalThis.addEventListener("hero-scene-active", handleHeroSceneActive);
-    return () => globalThis.removeEventListener("hero-scene-active", handleHeroSceneActive);
-  }, []);
-
-  // The 3D hero scene owns the terrain/mist for the home chapter once it's
-  // actually mounted — this scene's own flat layers fade out (opacity only,
-  // see .mountain-layer/.ground-mist in globals.css) rather than doubling up.
-  const hideForHero3d = hero3dActive && activeSky === SKY_GRADIENTS.home;
-
   // IntersectionObserver drives sky colour — zero scroll-frame JS computation
   useEffect(() => {
     if (!mounted) return;
@@ -263,253 +285,349 @@ export const NatureScene = () => {
   const mountainMidY = useTransform(scrollYProgress, [0, 1], [0, -80]);
   const mountainFrontY = useTransform(scrollYProgress, [0, 1], [0, -40]);
 
-  // Sun position — arcs across the sky as user scrolls
-  const sunX = useTransform(scrollYProgress, [0, 0.5, 1], [15, 50, 85]);
-  const sunY = useTransform(scrollYProgress, [0, 0.25, 0.5, 0.75, 1], [70, 20, 15, 25, 80]);
-  const sunScale = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [1, 1.2, 1.1, 0.8]);
-  const sunOpacity = useTransform(scrollYProgress, [0, 0.1, 0.82, 0.92, 1], [0.6, 1, 0.8, 0.15, 0]);
+  // Chapter-synced celestial MotionValues (updated directly from real DOM
+  // chapter scroll positions so sunrise, midday arc, Golden Hour sunset, and
+  // dusk moonrise never drift out of sync when section heights change).
+  const milestonesRef = useRef<ChapterMilestones>(DEFAULT_MILESTONES);
+  const sunLeft = useMotionValue("14vw");
+  const sunTop = useMotionValue("68vh");
+  const sunScale = useMotionValue(1.05);
+  const sunOpacity = useMotionValue(0.85);
+  const moonRight = useMotionValue("28vw");
+  const moonTop = useMotionValue("84vh");
+  const moonOpacity = useMotionValue(0);
+  const starsOpacity = useMotionValue(0);
+  const cloudOpacity = useMotionValue(0.7);
+  const mistOpacity = useMotionValue(0.55);
 
-  // Moon opacity and position
-  const moonOpacity = useTransform(scrollYProgress, [0.82, 0.95], [0, 0.9]);
-  const moonXVal = useTransform(scrollYProgress, [0.8, 1], [25, 20]);
-  const moonYVal = useTransform(scrollYProgress, [0.8, 1], [42, 15]);
-  const moonRight = useTransform(moonXVal, (v: number) => `${v}vw`);
-  const moonTop = useTransform(moonYVal, (v: number) => `${v}vh`);
+  const updateCelestials = useCallback(
+    (p: number) => {
+      const m = milestonesRef.current;
 
-  // Star visibility
-  const starsOpacity = useTransform(scrollYProgress, [0.85, 0.97], [0, 1]);
+      // Sun rises at Dawn (#home), arcs across About/Skills/Projects, descends
+      // during Golden Hour (#publications -> #photography), and sets completely
+      // below the mountains (opacity 0) at m.sunsetDone BEFORE moonrise begins.
+      const sX = lerpPiecewise(
+        p,
+        [0, m.about, m.skills, m.projects, m.publications, m.photography, m.sunsetDone],
+        [14, 26, 48, 68, 78, 84, 88]
+      );
+      const sY = lerpPiecewise(
+        p,
+        [0, m.about, m.skills, m.projects, m.publications, m.photography, m.sunsetDone],
+        [68, 26, 14, 20, 44, 64, 86]
+      );
+      const sScale = lerpPiecewise(
+        p,
+        [0, m.skills, m.photography, m.sunsetDone],
+        [1.05, 1.18, 1.22, 0.88]
+      );
+      const sOp = lerpPiecewise(
+        p,
+        [0, Math.min(0.06, m.about * 0.5), m.photography, m.sunsetDone],
+        [0.85, 1, 0.85, 0]
+      );
 
-  // Sun CSS position values — vw/vh, not %: this element's percentage
-  // positioning was one of two remaining contributors to a real CLS hit
-  // traced to this scene (see mountain-layer/cloud comment above), cut
-  // from a 0.48 to 0.45 score after fixing the other three; vw/vh removes
-  // its last dependency on the parent's own resolved dimensions.
-  const sunLeft = useTransform(sunX, (v: number) => `${v}vw`);
-  const sunTop = useTransform(sunY, (v: number) => `${v}vh`);
+      sunLeft.set(`${sX.toFixed(2)}vw`);
+      sunTop.set(`${sY.toFixed(2)}vh`);
+      sunScale.set(sScale);
+      sunOpacity.set(sOp);
 
-  // Cloud and mist opacity
-  const cloudOpacity = useTransform(scrollYProgress, [0, 0.4, 0.8, 1], [0.7, 0.5, 0.3, 0]);
-  const mistOpacity = useTransform(scrollYProgress, [0, 0.2, 0.8], [0.6, 0.2, 0]);
+      // Moon rises strictly AFTER the sun has set (m.sunsetDone -> m.contact -> 1)
+      const moonMid = m.sunsetDone + (m.contact - m.sunsetDone) * 0.45;
+      const mRight = lerpPiecewise(p, [m.sunsetDone, moonMid, m.contact, 1], [28, 23, 20, 18]);
+      const mTop = lerpPiecewise(p, [m.sunsetDone, moonMid, m.contact, 1], [84, 44, 22, 15]);
+      const mOp = lerpPiecewise(p, [m.sunsetDone, moonMid, m.contact, 1], [0, 0.72, 0.95, 1]);
+
+      moonRight.set(`${mRight.toFixed(2)}vw`);
+      moonTop.set(`${mTop.toFixed(2)}vh`);
+      moonOpacity.set(mOp);
+
+      // Stars fade in right behind moonrise; clouds & dawn mist clear cleanly
+      const stOp = lerpPiecewise(
+        p,
+        [m.sunsetDone, m.sunsetDone + (m.contact - m.sunsetDone) * 0.35, m.contact, 1],
+        [0, 0.35, 0.92, 1]
+      );
+      starsOpacity.set(stOp);
+
+      const cOp = lerpPiecewise(p, [0, m.skills, m.photography, m.sunsetDone], [0.7, 0.5, 0.3, 0]);
+      cloudOpacity.set(cOp);
+
+      const msOp = lerpPiecewise(p, [0, m.about, m.skills], [0.55, 0.2, 0]);
+      mistOpacity.set(msOp);
+    },
+    [
+      sunLeft,
+      sunTop,
+      sunScale,
+      sunOpacity,
+      moonRight,
+      moonTop,
+      moonOpacity,
+      starsOpacity,
+      cloudOpacity,
+      mistOpacity,
+    ]
+  );
+
+  useEffect(() => {
+    const measureMilestones = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progressOf = (
+        id: string,
+        fallback: number,
+        edge: "top" | "center" | "bottom" = "top"
+      ) => {
+        const el = document.getElementById(id);
+        if (!el) return fallback;
+        let y = el.offsetTop;
+        if (edge === "center") y = el.offsetTop + el.offsetHeight * 0.35;
+        if (edge === "bottom") y = el.offsetTop + el.offsetHeight - window.innerHeight * 0.35;
+        return Math.min(0.98, Math.max(0.02, y / maxScroll));
+      };
+
+      const about = progressOf("about", DEFAULT_MILESTONES.about, "top");
+      const skills = Math.max(about + 0.04, progressOf("skills", DEFAULT_MILESTONES.skills, "top"));
+      const projects = Math.max(
+        skills + 0.04,
+        progressOf("projects", DEFAULT_MILESTONES.projects, "center")
+      );
+      const publications = Math.max(
+        projects + 0.04,
+        progressOf("publications", DEFAULT_MILESTONES.publications, "top")
+      );
+      const photography = Math.max(
+        publications + 0.03,
+        progressOf("photography", DEFAULT_MILESTONES.photography, "top")
+      );
+      const contact = Math.max(
+        photography + 0.06,
+        progressOf("contact", DEFAULT_MILESTONES.contact, "top")
+      );
+      const rawSunsetDone = progressOf("photography", (photography + contact) * 0.5, "bottom");
+      const sunsetDone = Math.min(contact - 0.02, Math.max(photography + 0.02, rawSunsetDone));
+
+      milestonesRef.current = {
+        about,
+        skills,
+        projects,
+        publications,
+        photography,
+        sunsetDone,
+        contact,
+      };
+      updateCelestials(scrollYProgress.get());
+    };
+
+    measureMilestones();
+    const unsubscribe = scrollYProgress.on("change", updateCelestials);
+    window.addEventListener("resize", measureMilestones);
+
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined" && document.body) {
+      ro = new ResizeObserver(measureMilestones);
+      ro.observe(document.body);
+    }
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener("resize", measureMilestones);
+      ro?.disconnect();
+    };
+  }, [scrollYProgress, updateCelestials]);
 
   return (
     <div className="nature-scene">
-      {/* ─── Sky Gradient — cross-fades on section change, no per-frame computation ─── */}
-      <AnimatePresence mode="sync">
-        <motion.div
-          key={activeSky}
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.5, ease: "easeInOut" }}
-          style={{ background: activeSky }}
-        />
-      </AnimatePresence>
-
-      {/* ─── Sun ─── */}
-      <motion.div
-        className="absolute rounded-full"
-        style={{
-          width: 60,
-          height: 60,
-          background: "radial-gradient(circle, #fef7e0 0%, #f0b429 40%, rgba(240,180,41,0) 70%)",
-          boxShadow: "0 0 60px 20px rgba(240,180,41,0.3)",
-          left: sunLeft,
-          top: sunTop,
-          scale: sunScale,
-          opacity: sunOpacity,
-          x: "-50%",
-          y: "-50%",
-        }}
-      />
-
-      {/* ─── Moon rays ─── Same technique as the hero's .sun-rays: anchored
-          at the moon's own already-computed position, using a translate in
-          the opposite direction since the moon is positioned via right/top
-          rather than left/top. Gated to the contact chapter only — same
-          pattern as .sun-rays' `activeSky === home` check — so it can't
-          render (even at clamped-but-technically-nonzero opacity) outside
-          the moon's own window. */}
-      {activeSky === SKY_GRADIENTS.contact && (
-        <motion.div
-          className="moon-rays"
-          style={{ right: moonRight, top: moonTop, opacity: moonOpacity }}
-        />
+      {/* ─── Unified Full-Page 3D Living Alpine World (Desktop, non-reduced-motion) ─── */}
+      {use3dWorld && (
+        <div className="absolute inset-0 z-10">
+          <SectionErrorBoundary name="living-3d-world">
+            <LivingNatureScene />
+          </SectionErrorBoundary>
+        </div>
       )}
 
-      {/* ─── Moon ─── Craters are extra, fixed-offset radial-gradient layers
-          stacked behind the base gradient (CSS supports comma-separated
-          background layers) — texture instead of a flat gradient ball.
-          Bumped from 40px to 52px and darkened the crater tone: at the
-          original size/contrast the craters were essentially invisible in
-          screenshot verification, all glow and no texture.
+      {/* ─── 2D Fallback World (Mobile, prefers-reduced-motion, and pre-idle paint) ─── */}
+      {!use3dWorld && (
+        <>
+          {/* ─── Sky Gradient — cross-fades on section change, no per-frame computation ─── */}
+          <AnimatePresence mode="sync">
+            <motion.div
+              key={activeSky}
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.5, ease: "easeInOut" }}
+              style={{ background: activeSky }}
+            />
+          </AnimatePresence>
 
-          `x:"50%", y:"-50%"` centers the disc on its own right/top anchor
-          point — the mirror of the sun's `x:"-50%", y:"-50%"` (left/top
-          anchored) a few blocks up. Missing here previously: the disc's
-          actual visual center sat ~26px off from that anchor point (half
-          its own width/height), while .moon-rays (added later) correctly
-          centers ON that exact anchor — so the two drifted apart. Confirmed
-          via direct rect math (moon-rays center landed exactly on the
-          disc's un-transformed top-right corner, not its visual center)
-          before applying this. */}
-      <motion.div
-        className="absolute rounded-full moon-glow-pulse"
-        style={{
-          width: 52,
-          height: 52,
-          background:
-            "radial-gradient(circle at 62% 72%, rgba(110,120,175,0.55) 0%, transparent 32%), " +
-            "radial-gradient(circle at 28% 52%, rgba(110,120,175,0.45) 0%, transparent 28%), " +
-            "radial-gradient(circle at 55% 28%, rgba(110,120,175,0.5) 0%, transparent 22%), " +
-            "radial-gradient(circle at 35% 35%, #e0e5ff 0%, #c7cfff 50%, rgba(199,207,255,0.3) 100%)",
-          right: moonRight,
-          top: moonTop,
-          opacity: moonOpacity,
-          x: "50%",
-          y: "-50%",
-        }}
-      />
+          {/* ─── Sun ─── */}
+          <motion.div
+            className="absolute rounded-full"
+            style={{
+              width: 60,
+              height: 60,
+              background:
+                "radial-gradient(circle, #fef7e0 0%, #f0b429 40%, rgba(240,180,41,0) 70%)",
+              boxShadow: "0 0 60px 20px rgba(240,180,41,0.3)",
+              left: sunLeft,
+              top: sunTop,
+              scale: sunScale,
+              opacity: sunOpacity,
+              x: "-50%",
+              y: "-50%",
+            }}
+          />
 
-      {/* ─── Stars ─── Positions are randomized (generateStars), so unlike
-          everything else in this scene they'd genuinely mismatch between
-          server and client if rendered unconditionally — gated behind
-          `mounted` for that reason alone. Everything else here (sky, sun,
-          moon, mountains, clouds) is fully deterministic and used to be
-          gated behind the same flag needlessly, which meant it all popped
-          in from zero size in a single frame after hydration — a real,
-          measured CLS hit (a production trace scored it 0.48) since a
-          fixed-position element's rect changing from empty to full-size
-          still counts as a layout shift even though it doesn't push any
-          sibling content around. */}
-      {mounted && (
-        <motion.div
-          className="absolute inset-0"
-          style={{ opacity: starsOpacity, x: starParallaxX, y: starParallaxY }}
-        >
-          {(isMobile ? stars.slice(0, 20) : stars).map((star) => (
+          {/* ─── Moon rays ─── Smoothly rises & fades in alongside the moon */}
+          <motion.div
+            className="moon-rays"
+            style={{ right: moonRight, top: moonTop, opacity: moonOpacity }}
+          />
+
+          {/* ─── Moon ─── */}
+          <motion.div
+            className="absolute rounded-full moon-glow-pulse"
+            style={{
+              width: 52,
+              height: 52,
+              background:
+                "radial-gradient(circle at 62% 72%, rgba(110,120,175,0.55) 0%, transparent 32%), " +
+                "radial-gradient(circle at 28% 52%, rgba(110,120,175,0.45) 0%, transparent 28%), " +
+                "radial-gradient(circle at 55% 28%, rgba(110,120,175,0.5) 0%, transparent 22%), " +
+                "radial-gradient(circle at 35% 35%, #e0e5ff 0%, #c7cfff 50%, rgba(199,207,255,0.3) 100%)",
+              right: moonRight,
+              top: moonTop,
+              opacity: moonOpacity,
+              x: "50%",
+              y: "-50%",
+            }}
+          />
+
+          {/* ─── Clouds ─── */}
+          <motion.div style={{ opacity: cloudOpacity, x: cloudParallaxX, y: cloudParallaxY }}>
             <div
-              key={star.id}
-              className="star-dot animate-twinkle"
+              className="cloud animate-drift-cloud"
               style={{
-                left: `${star.x}%`,
-                top: `${star.y}%`,
-                width: star.size,
-                height: star.size,
-                animationDelay: `${star.delay}s`,
-                animationDuration: `${star.duration}s`,
+                width: 200,
+                height: 60,
+                top: "12vh",
+                background: "radial-gradient(ellipse, rgba(255,255,255,0.7), transparent)",
               }}
             />
-          ))}
-          {/* Shooting stars — nested inside the same opacity-gated wrapper as
-              the stars themselves, so they only ever show alongside them with
-              zero extra gating logic. Pure CSS loop, mostly idle with a brief
-              streak-and-fade; staggered delays keep the two from firing in
-              sync. Also doubles as a small clickable "wish" Easter egg — see
-              ShootingStar above. */}
+            <div
+              className="cloud animate-drift-cloud-slow"
+              style={{
+                width: 280,
+                height: 70,
+                top: "22vh",
+                animationDelay: "-15s",
+                background: "radial-gradient(ellipse, rgba(255,255,255,0.5), transparent)",
+              }}
+            />
+            <div
+              className="cloud animate-drift-cloud"
+              style={{
+                width: 160,
+                height: 50,
+                top: "8vh",
+                animationDelay: "-30s",
+                background: "radial-gradient(ellipse, rgba(255,255,255,0.6), transparent)",
+              }}
+            />
+          </motion.div>
+
+          {/* ─── Mountain Layer 3 (back, lightest) ─── */}
+          <motion.div
+            className="mountain-layer"
+            style={{ y: mountainBackY, height: "45vh", zIndex: 1 }}
+          >
+            <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="w-full h-full">
+              <path
+                d="M0,400 L0,280 Q120,160 240,220 Q360,100 480,180 Q600,60 720,140 Q840,40 960,120 Q1080,60 1200,160 Q1320,100 1440,200 L1440,400 Z"
+                fill="rgba(30,70,30,0.3)"
+              />
+            </svg>
+          </motion.div>
+
+          {/* ─── Mountain Layer 2 (mid) ─── */}
+          <motion.div
+            className="mountain-layer"
+            style={{ y: mountainMidY, height: "38vh", zIndex: 2 }}
+          >
+            <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="w-full h-full">
+              <path
+                d="M0,400 L0,300 Q100,180 200,240 Q320,120 440,200 Q560,80 680,160 Q800,60 920,140 Q1040,100 1160,180 Q1280,120 1440,220 L1440,400 Z"
+                fill="rgba(20,50,20,0.45)"
+              />
+            </svg>
+          </motion.div>
+
+          {/* ─── Mountain Layer 1 (front, darkest) ─── */}
+          <motion.div
+            className="mountain-layer"
+            style={{ y: mountainFrontY, height: "30vh", zIndex: 3 }}
+          >
+            <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="w-full h-full">
+              <path
+                d="M0,400 L0,320 Q80,240 200,280 Q320,200 440,260 Q560,180 680,220 Q800,140 920,200 Q1040,160 1160,220 Q1280,180 1440,260 L1440,400 Z"
+                fill="rgba(15,35,15,0.6)"
+              />
+            </svg>
+          </motion.div>
+
+          {/* ─── Sun rays (home chapter only) ─── */}
+          {activeSky === SKY_GRADIENTS.home && (
+            <motion.div
+              className="sun-rays"
+              style={{ left: sunLeft, top: sunTop, opacity: sunOpacity }}
+            />
+          )}
+
+          {/* ─── Ground mist ─── */}
+          <motion.div
+            className="absolute bottom-0 left-0 right-0 h-32 ground-mist"
+            style={{
+              background: "linear-gradient(180deg, transparent, rgba(255,255,255,0.08))",
+              opacity: mistOpacity,
+            }}
+          />
+        </>
+      )}
+
+      {/* ─── Stars & Shooting Star Wish Easter Egg (layered over night sky in both 2D & 3D) ─── */}
+      {mounted && (
+        <motion.div
+          className="absolute inset-0 z-20"
+          style={{ opacity: starsOpacity, x: starParallaxX, y: starParallaxY }}
+        >
+          {!use3dWorld &&
+            (isMobile ? stars.slice(0, 20) : stars).map((star) => (
+              <div
+                key={star.id}
+                className="star-dot animate-twinkle"
+                style={{
+                  left: `${star.x}%`,
+                  top: `${star.y}%`,
+                  width: star.size,
+                  height: star.size,
+                  animationDelay: `${star.delay}s`,
+                  animationDuration: `${star.duration}s`,
+                }}
+              />
+            ))}
           <ShootingStar top="12%" left="20%" onWish={handleWish} />
           <ShootingStar top="28%" left="60%" animationDelay="-11s" onWish={handleWish} />
         </motion.div>
       )}
 
-      {/* One-shot sparkle bursts from catching a shooting star — rendered at
-          the top level (not nested in the stars' opacity wrapper) so a burst
-          plays out fully even if scroll/section state changes mid-animation. */}
+      {/* One-shot sparkle bursts from catching a shooting star */}
       {wishBursts.map((burst) => (
         <WishSparkles key={burst.id} x={burst.x} y={burst.y} />
       ))}
-
-      {/* ─── Clouds ─── */}
-      <motion.div style={{ opacity: cloudOpacity, x: cloudParallaxX, y: cloudParallaxY }}>
-        <div
-          className="cloud animate-drift-cloud"
-          style={{
-            width: 200,
-            height: 60,
-            top: "12vh",
-            background: "radial-gradient(ellipse, rgba(255,255,255,0.7), transparent)",
-          }}
-        />
-        <div
-          className="cloud animate-drift-cloud-slow"
-          style={{
-            width: 280,
-            height: 70,
-            top: "22vh",
-            animationDelay: "-15s",
-            background: "radial-gradient(ellipse, rgba(255,255,255,0.5), transparent)",
-          }}
-        />
-        <div
-          className="cloud animate-drift-cloud"
-          style={{
-            width: 160,
-            height: 50,
-            top: "8vh",
-            animationDelay: "-30s",
-            background: "radial-gradient(ellipse, rgba(255,255,255,0.6), transparent)",
-          }}
-        />
-      </motion.div>
-
-      {/* ─── Mountain Layer 3 (back, lightest) ─── */}
-      <motion.div
-        className="mountain-layer"
-        style={{ y: mountainBackY, height: "45vh", zIndex: 1, opacity: hideForHero3d ? 0 : 1 }}
-      >
-        <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="w-full h-full">
-          <path
-            d="M0,400 L0,280 Q120,160 240,220 Q360,100 480,180 Q600,60 720,140 Q840,40 960,120 Q1080,60 1200,160 Q1320,100 1440,200 L1440,400 Z"
-            fill="rgba(30,70,30,0.3)"
-          />
-        </svg>
-      </motion.div>
-
-      {/* ─── Mountain Layer 2 (mid) ─── */}
-      <motion.div
-        className="mountain-layer"
-        style={{ y: mountainMidY, height: "38vh", zIndex: 2, opacity: hideForHero3d ? 0 : 1 }}
-      >
-        <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="w-full h-full">
-          <path
-            d="M0,400 L0,300 Q100,180 200,240 Q320,120 440,200 Q560,80 680,160 Q800,60 920,140 Q1040,100 1160,180 Q1280,120 1440,220 L1440,400 Z"
-            fill="rgba(20,50,20,0.45)"
-          />
-        </svg>
-      </motion.div>
-
-      {/* ─── Mountain Layer 1 (front, darkest) ─── */}
-      <motion.div
-        className="mountain-layer"
-        style={{ y: mountainFrontY, height: "30vh", zIndex: 3, opacity: hideForHero3d ? 0 : 1 }}
-      >
-        <svg viewBox="0 0 1440 400" preserveAspectRatio="none" className="w-full h-full">
-          <path
-            d="M0,400 L0,320 Q80,240 200,280 Q320,200 440,260 Q560,180 680,220 Q800,140 920,200 Q1040,160 1160,220 Q1280,180 1440,260 L1440,400 Z"
-            fill="rgba(15,35,15,0.6)"
-          />
-        </svg>
-      </motion.div>
-
-      {/* ─── Sun rays ─── Anchored at the same sunLeft/sunTop position as the
-          sun disc itself, so it reads as that sun's own light rather than a
-          decoration. Home chapter only — this is the one deliberately new
-          visual addition in this pass. */}
-      {activeSky === SKY_GRADIENTS.home && (
-        <motion.div
-          className="sun-rays"
-          style={{ left: sunLeft, top: sunTop, opacity: sunOpacity }}
-        />
-      )}
-
-      {/* ─── Ground mist ─── */}
-      <motion.div
-        className="absolute bottom-0 left-0 right-0 h-32 ground-mist"
-        style={{
-          background: "linear-gradient(180deg, transparent, rgba(255,255,255,0.08))",
-          opacity: hideForHero3d ? 0 : mistOpacity,
-        }}
-      />
     </div>
   );
 };
