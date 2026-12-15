@@ -211,6 +211,15 @@ export default function PhotographyGalleryPage() {
 
   // View and Filters States
   const [viewMode, setViewMode] = useState<"grid" | "filmstrip" | "map">("grid");
+
+  // Support deep-linking directly into /photography?view=map or ?view=filmstrip
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const viewParam = new URLSearchParams(window.location.search).get("view");
+    if (viewParam === "map" || viewParam === "filmstrip" || viewParam === "grid") {
+      setViewMode(viewParam);
+    }
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCamera, setFilterCamera] = useState("all");
   const [filterLocation, setFilterLocation] = useState("all");

@@ -15,6 +15,8 @@ const compat = new FlatCompat({
 });
 
 export default defineConfig([{
+    ignores: ["public/maplibre-gl-worker.mjs"],
+}, {
     extends: [...nextCoreWebVitals, ...compat.extends("prettier")],
 
     plugins: {

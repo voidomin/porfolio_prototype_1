@@ -354,18 +354,25 @@ export const PhotographySection = () => {
           </div>
         </motion.div>
 
-        {/* View More Button for full gallery page */}
-        {filteredPhotos.length > 6 && (
-          <div className="flex justify-center mt-16">
-            <Link
-              href="/photography"
-              className="group inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-stone-900 text-white border border-stone-800 hover:bg-stone-850 hover:border-stone-700 text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-lg shadow-stone-900/10 hover:shadow-stone-900/25"
-            >
-              View More Explorations
-              <ArrowRight className="w-4 h-4 text-dawn-500 group-hover:translate-x-1 transition-transform duration-300" />
-            </Link>
-          </div>
-        )}
+        {/* Full Gallery & 3D Story Map CTAs — always visible */}
+        <div className="flex flex-wrap items-center justify-center gap-3.5 mt-12">
+          <Link
+            href="/photography"
+            className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-night-950/75 hover:bg-night-950/95 backdrop-blur-md text-white border border-white/20 hover:border-dawn-400/60 text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-lg"
+          >
+            <Camera className="w-4 h-4 text-dawn-400" />
+            Explore Full Gallery
+            <ArrowRight className="w-4 h-4 text-dawn-400 group-hover:translate-x-1 transition-transform duration-300" />
+          </Link>
+          <Link
+            href="/photography?view=map"
+            className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-dawn-400 hover:bg-dawn-300 text-stone-950 text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-lg shadow-dawn-900/20"
+          >
+            <MapPin className="w-4 h-4" />
+            3D Story Map
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+          </Link>
+        </div>
       </div>
 
       {/* ─── Immersive Fullscreen EXIF Lightbox Modal ─── */}
