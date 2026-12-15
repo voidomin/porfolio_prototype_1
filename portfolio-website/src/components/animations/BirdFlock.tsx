@@ -54,6 +54,7 @@ const BirdShape = ({
   >
     <motion.path
       d="M0,8 Q4,0 12,6 Q20,0 24,8"
+      initial={{ d: "M0,8 Q4,0 12,6 Q20,0 24,8" }}
       stroke={color}
       strokeWidth={1.5}
       strokeLinecap="round"

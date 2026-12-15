@@ -1,49 +1,92 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 
 export const LoadingScreen = () => {
-  const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const [visible, setVisible] = useState(isHome);
+  const [progress, setProgress] = useState(18);
 
   useEffect(() => {
-    // sessionStorage can throw synchronously in some browser contexts
-    // (storage-blocking policies, certain private-browsing modes,
-    // sandboxed embeds) — fail open by skipping the intro rather than
-    // letting an unhandled throw here take down the whole app, since
-    // nothing in layout.tsx currently catches errors this high up.
-    try {
-      if (sessionStorage.getItem("intro-seen")) return;
-    } catch {
+    if (!isHome) {
+      setVisible(false);
       return;
     }
+
     setVisible(true);
+    setProgress(25);
+
+    const mountTime = performance.now();
+    let dismissed = false;
+    let pageLoaded = document.readyState === "complete";
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isDesktop =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches &&
+      window.innerWidth >= 768;
+
+    // Mobile and reduced-motion skip the 3D scene, so 3D is considered ready immediately.
+    let sceneReady = !isDesktop || prefersReduced;
+
+    let minTimer: ReturnType<typeof setTimeout> | null = null;
 
     const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      setProgress(100);
       setVisible(false);
-      try {
-        sessionStorage.setItem("intro-seen", "1");
-      } catch {
-        // best-effort only — a failed write just means the intro replays
-      }
     };
 
-    // Auto-dismiss after the branded moment plays out — this is a full-viewport
-    // opaque overlay, so every millisecond it's up directly delays the page's
-    // actual Largest Contentful Paint (measured at ~3.5s before this fix).
-    const t = setTimeout(dismiss, 1400);
+    const tryDismiss = () => {
+      if (dismissed || !pageLoaded || !sceneReady) return;
+      setProgress(100);
+      // Guarantee a brief, calm minimum beat so the reveal never flickers
+      const elapsed = performance.now() - mountTime;
+      const remaining = Math.max(0, 480 - elapsed);
+      minTimer = setTimeout(dismiss, remaining);
+    };
 
-    // Let an impatient visitor skip it immediately with any interaction.
+    const handlePageLoad = () => {
+      pageLoaded = true;
+      setProgress((prev) => Math.max(prev, sceneReady ? 95 : 65));
+      tryDismiss();
+    };
+
+    const handleSceneReady = () => {
+      sceneReady = true;
+      setProgress((prev) => Math.max(prev, pageLoaded ? 95 : 75));
+      tryDismiss();
+    };
+
+    if (!pageLoaded) {
+      window.addEventListener("load", handlePageLoad, { once: true });
+    }
+    window.addEventListener("living-3d-ready", handleSceneReady, { once: true });
+
+    // Safety cap: never trap a visitor if WebGL or an external image stalls
+    const maxTimeout = setTimeout(dismiss, 2600);
+
+    // Let an impatient visitor skip immediately with any interaction
     const handleSkip = () => dismiss();
     window.addEventListener("pointerdown", handleSkip, { once: true });
     window.addEventListener("keydown", handleSkip, { once: true });
 
+    tryDismiss();
+
     return () => {
-      clearTimeout(t);
+      if (minTimer) clearTimeout(minTimer);
+      clearTimeout(maxTimeout);
+      window.removeEventListener("load", handlePageLoad);
+      window.removeEventListener("living-3d-ready", handleSceneReady);
       window.removeEventListener("pointerdown", handleSkip);
       window.removeEventListener("keydown", handleSkip);
     };
-  }, []);
+  }, [isHome]);
 
   return (
     <AnimatePresence>
@@ -115,12 +158,12 @@ export const LoadingScreen = () => {
           </motion.div>
 
           {/* Loading bar */}
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-28 h-[2px] bg-forest-950/10 rounded-full overflow-hidden z-10">
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-32 h-[2px] bg-forest-950/15 rounded-full overflow-hidden z-10">
             <motion.div
-              className="h-full bg-forest-800/35 rounded-full"
-              initial={{ width: "0%" }}
-              animate={{ width: "100%" }}
-              transition={{ duration: 1.3, ease: "easeInOut" }}
+              className="h-full bg-forest-800/55 rounded-full"
+              initial={{ width: "12%" }}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
             />
           </div>
         </motion.div>

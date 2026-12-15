@@ -165,7 +165,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
                 {project.subProjects ? (
                   <div
                     data-lenis-prevent
-                    className="flex items-end gap-0.5 px-2 overflow-x-auto scrollbar-none max-w-[80%] -mb-[1px]"
+                    className="flex items-end gap-0.5 px-1.5 overflow-x-auto scrollbar-none max-w-[85%] -mb-[1px]"
                   >
                     <button
                       onClick={(e) => {
@@ -173,10 +173,10 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
                         setSelectedSubId(null);
                       }}
                       className={cn(
-                        "px-2 py-1 text-[9px] font-medium rounded-t-lg transition-all border-t border-x shrink-0 select-none",
+                        "px-1.5 py-1 text-[8.5px] font-medium rounded-t-lg transition-all border-t border-x shrink-0 select-none",
                         selectedSubId === null
                           ? "bg-white border-stone-200/50 text-forest-800 font-bold shadow-[0_-2px_6px_rgba(0,0,0,0.03)]"
-                          : "bg-transparent border-transparent text-stone-400 hover:text-stone-600"
+                          : "bg-transparent border-transparent text-stone-500 hover:text-stone-700"
                       )}
                     >
                       ✦ Studio
@@ -189,10 +189,10 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
                           setSelectedSubId(sub.id);
                         }}
                         className={cn(
-                          "px-2 py-1 text-[9px] font-medium rounded-t-lg transition-all border-t border-x shrink-0 select-none",
+                          "px-1.5 py-1 text-[8.5px] font-medium rounded-t-lg transition-all border-t border-x shrink-0 select-none",
                           selectedSubId === sub.id
                             ? "bg-white border-stone-200/50 text-forest-800 font-bold shadow-[0_-2px_6px_rgba(0,0,0,0.03)]"
-                            : "bg-transparent border-transparent text-stone-400 hover:text-stone-600"
+                            : "bg-transparent border-transparent text-stone-500 hover:text-stone-700"
                         )}
                       >
                         {sub.title.split(" ")[0]}
@@ -205,7 +205,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
                   </span>
                 )}
 
-                <div className="w-6 pb-2 shrink-0" />
+                <div className="w-2 pb-2 shrink-0" />
               </div>
 
               {/* Frame Viewport */}
@@ -288,7 +288,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
               {displayTitle}
             </h3>
 
-            <p className="text-stone-600 text-xs mb-4 leading-relaxed line-clamp-2 h-8">
+            <p className="text-stone-700 text-xs mb-4 leading-relaxed line-clamp-2 min-h-[2.5rem]">
               {displayDescription}
             </p>
 
@@ -326,7 +326,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
                   href={project.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-stone-500 hover:text-stone-700 text-xs font-semibold transition-colors uppercase tracking-wider border-b border-transparent hover:border-stone-400"
+                  className="text-stone-700 hover:text-stone-900 text-xs font-semibold transition-colors uppercase tracking-wider border-b border-transparent hover:border-stone-500"
                 >
                   Codebase
                 </a>
@@ -603,12 +603,14 @@ function DesktopLayout({
         </svg>
       </div>
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-12 md:px-24 mb-6 flex flex-col md:flex-row md:items-end justify-between gap-6 shrink-0 select-none">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-12 md:px-24 mb-5 flex flex-col md:flex-row md:items-end justify-between gap-6 shrink-0 select-none">
         <div>
           <ChapterMarker color="#257bea" className="mx-0" />
-          <p className="text-river-600/50 text-xs tracking-[0.3em] uppercase mb-2">Chapter Four</p>
-          <h2 className="text-4xl font-bold text-stone-900">
-            Stepping <span className="text-river-600">Stones</span>
+          <p className="text-river-800 text-xs font-semibold tracking-[0.3em] uppercase mb-1.5 drop-shadow-[0_1px_6px_rgba(255,255,255,0.75)]">
+            Chapter Four
+          </p>
+          <h2 className="text-4xl font-bold text-stone-900 drop-shadow-[0_1px_10px_rgba(255,255,255,0.8)]">
+            Stepping <span className="text-river-700">Stones</span>
           </h2>
         </div>
         <div className="flex gap-2">
@@ -617,10 +619,10 @@ function DesktopLayout({
               key={cat.value}
               onClick={() => handleCategoryChange(cat.value)}
               className={cn(
-                "px-5 py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300",
+                "px-5 py-2.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 cursor-pointer",
                 activeCategory === cat.value
                   ? "bg-forest-700 text-white shadow-md shadow-forest-900/15"
-                  : "bg-white/50 text-stone-600 border border-stone-300/30 hover:bg-white/80"
+                  : "bg-white/80 backdrop-blur-md text-stone-800 border border-stone-300/60 hover:bg-white shadow-sm"
               )}
             >
               {cat.label}
@@ -630,7 +632,8 @@ function DesktopLayout({
       </div>
 
       <div className="relative z-10 w-full select-none">
-        <div className="absolute inset-y-0 left-0 right-0 pointer-events-none flex items-center justify-between px-10 z-30">
+        {/* Inset right arrow (pr-20 lg:pr-24) so it stays completely clear of MountainAscentHUD on the right rail */}
+        <div className="absolute inset-y-0 left-0 right-0 pointer-events-none flex items-center justify-between pl-6 lg:pl-10 pr-20 lg:pr-24 z-30">
           <motion.button
             initial={{ opacity: 0, x: -10 }}
             animate={{
@@ -707,44 +710,46 @@ function DesktopLayout({
         </div>
       </div>
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-12 md:px-24 mt-6 flex flex-col gap-4 select-none shrink-0">
-        <div className="w-full h-1 bg-stone-200/50 rounded-full relative">
-          <div
-            ref={progressBarRef}
-            className="absolute top-0 bottom-0 left-0 bg-forest-600 rounded-full"
-            style={{ width: "0%" }}
-          />
-          {filteredProjects.map((proj, idx) => {
-            const isActive = idx <= currentIndex;
-            return (
-              <button
-                key={proj.id}
-                onClick={() => scrollToProject(idx)}
-                className={cn(
-                  "absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 transition-all duration-500 cursor-pointer shadow-sm hover:scale-125",
-                  isActive
-                    ? "bg-forest-600 border-forest-600 scale-110"
-                    : "bg-white border-stone-300 hover:border-forest-400"
-                )}
-                style={{
-                  left: `${(idx / (filteredProjects.length - 1 || 1)) * 100}%`,
-                  transform: `translate(-50%, -50%)`,
-                }}
-                aria-label={`Go to project ${idx + 1}`}
-              />
-            );
-          })}
-        </div>
-        <div className="flex justify-between items-center text-xs text-stone-450 mt-1">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-stone-500">
-              Scroll down to step across the river.
-            </span>
-            <span className="animate-bounce">→</span>
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-12 md:px-24 mt-5 flex flex-col gap-3 select-none shrink-0">
+        <div className="px-5 py-3.5 rounded-2xl bg-forest-950/65 backdrop-blur-md border border-white/15 shadow-lg">
+          <div className="w-full h-1.5 bg-white/20 rounded-full relative">
+            <div
+              ref={progressBarRef}
+              className="absolute top-0 bottom-0 left-0 bg-dawn-400 rounded-full"
+              style={{ width: "0%" }}
+            />
+            {filteredProjects.map((proj, idx) => {
+              const isActive = idx <= currentIndex;
+              return (
+                <button
+                  key={proj.id}
+                  onClick={() => scrollToProject(idx)}
+                  className={cn(
+                    "absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 transition-all duration-500 cursor-pointer shadow-sm hover:scale-125",
+                    isActive
+                      ? "bg-dawn-400 border-dawn-200 scale-110"
+                      : "bg-forest-950 border-white/40 hover:border-dawn-300"
+                  )}
+                  style={{
+                    left: `${(idx / (filteredProjects.length - 1 || 1)) * 100}%`,
+                    transform: `translate(-50%, -50%)`,
+                  }}
+                  aria-label={`Go to project ${idx + 1}`}
+                />
+              );
+            })}
           </div>
-          <div className="flex gap-6 font-mono font-medium">
-            <span>{filteredProjects.length} Stones</span>
-            <span ref={progressTextRef}>0% Crossed</span>
+          <div className="flex justify-between items-center text-xs text-white/80 mt-3">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-white/85">
+                Scroll down to step across the river
+              </span>
+              <span className="animate-bounce text-dawn-300">→</span>
+            </div>
+            <div className="flex gap-6 font-mono font-medium text-dawn-200">
+              <span>{filteredProjects.length} Stones</span>
+              <span ref={progressTextRef}>0% Crossed</span>
+            </div>
           </div>
         </div>
       </div>
@@ -774,11 +779,13 @@ function MobileLayout({
         className="text-center mb-12"
       >
         <ChapterMarker color="#257bea" />
-        <p className="text-river-600/50 text-sm tracking-[0.3em] uppercase mb-4">Chapter Four</p>
-        <h2 className="text-3xl font-bold text-stone-900 mb-4">
-          Stepping <span className="text-river-600">Stones</span>
+        <p className="text-river-800 text-sm font-semibold tracking-[0.3em] uppercase mb-3 drop-shadow-[0_1px_6px_rgba(255,255,255,0.75)]">
+          Chapter Four
+        </p>
+        <h2 className="text-3xl font-bold text-stone-900 mb-3 drop-shadow-[0_1px_10px_rgba(255,255,255,0.8)]">
+          Stepping <span className="text-river-700">Stones</span>
         </h2>
-        <p className="text-stone-600/70 max-w-xl mx-auto text-sm">
+        <p className="text-stone-800 font-medium max-w-xl mx-auto text-sm drop-shadow-[0_1px_6px_rgba(255,255,255,0.7)]">
           Products and experiments — stepping stones across the river of practice.
         </p>
       </motion.div>

@@ -50,13 +50,23 @@ export const StorybookCursor = () => {
     ["#f0b429", "#a3f3a3", "#7db523", "#f5b3af", "#c7cfff"]
   );
 
-  // 1. Hook 1: Handle mounting, resize, and touchscreen coarse-pointer checks
+  // 1. Hook 1: Handle mounting, resize, and touchscreen / mobile viewport checks
   useEffect(() => {
     setMounted(true);
 
     const checkDevice = () => {
-      const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
-      setIsMobile(coarsePointer);
+      const finePointer = window.matchMedia("(pointer: fine)").matches;
+      const nonDesktop = !finePointer || window.innerWidth < 768;
+      setIsMobile(nonDesktop);
+      if (nonDesktop) {
+        prevVisible.current = false;
+        prevHovering.current = false;
+        prevTextInput.current = false;
+        setIsVisible(false);
+        setIsHovering(false);
+        setIsTextInput(false);
+        setIsClicked(false);
+      }
     };
 
     checkDevice();
@@ -72,6 +82,15 @@ export const StorybookCursor = () => {
     if (prefersReducedMotion || isMobile) return;
 
     const handleMove = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== "mouse") {
+        prevVisible.current = false;
+        prevHovering.current = false;
+        setIsVisible(false);
+        setIsHovering(false);
+        setIsClicked(false);
+        return;
+      }
+
       x.set(event.clientX);
       y.set(event.clientY);
 
@@ -109,8 +128,14 @@ export const StorybookCursor = () => {
       setIsClicked(false);
     };
 
-    const handleDown = () => setIsClicked(true);
-    const handleUp = () => setIsClicked(false);
+    const handleDown = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== "mouse") return;
+      setIsClicked(true);
+    };
+    const handleUp = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== "mouse") return;
+      setIsClicked(false);
+    };
 
     window.addEventListener("pointermove", handleMove);
     document.addEventListener("pointerleave", handleLeave);

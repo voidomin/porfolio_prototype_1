@@ -27,6 +27,7 @@ type DividerVariant =
 interface SectionDividerProps {
   variant: DividerVariant;
   fillColor: string;
+  topColor?: string;
   className?: string;
   flip?: boolean;
 }
@@ -49,17 +50,16 @@ const paths: Record<DividerVariant, string> = {
 export const SectionDivider = ({
   variant,
   fillColor,
+  topColor,
   className = "",
   flip = false,
 }: SectionDividerProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
 
-  // Terrain gently rises as it enters, settles at rest, eases back as it
-  // leaves — a soft parallax "lift" instead of a flat, static cut between
-  // chapters. Pure transform + opacity, GPU-composited.
-  const y = useTransform(scrollYProgress, [0, 0.5, 1], [16, 0, -16]);
-  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0.5, 1, 1, 0.5]);
+  // Gentle parallax settle without exposing a gap below the bottom edge
+  const y = useTransform(scrollYProgress, [0, 0.5, 1], [10, 0, 0]);
+  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0.75, 1, 1, 0.85]);
 
   return (
     <div
@@ -67,7 +67,9 @@ export const SectionDivider = ({
       className={`relative w-full overflow-hidden pointer-events-none ${className}`}
       style={{
         height: "80px",
+        marginTop: "-1px",
         marginBottom: "-1px",
+        backgroundColor: topColor,
         transform: flip ? "scaleY(-1)" : undefined,
       }}
     >

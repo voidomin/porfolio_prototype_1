@@ -75,7 +75,11 @@ export default function Home() {
       </SectionErrorBoundary>
 
       {/* Terrain: mountain ridge → forest */}
-      <SectionDivider variant="mountain-ridge" fillColor="rgba(13, 32, 13, 0.35)" />
+      <SectionDivider
+        variant="mountain-ridge"
+        topColor="rgba(13, 32, 13, 0.42)"
+        fillColor="rgba(13, 32, 13, 0.35)"
+      />
 
       {/* Chapter 2: The Forest Path */}
       <SectionErrorBoundary name="about">
@@ -83,7 +87,11 @@ export default function Home() {
       </SectionErrorBoundary>
 
       {/* Terrain: forest treeline → meadow */}
-      <SectionDivider variant="forest-treeline" fillColor="rgba(34, 73, 34, 0.2)" />
+      <SectionDivider
+        variant="forest-treeline"
+        topColor="rgba(34, 73, 34, 0.35)"
+        fillColor="rgba(34, 73, 34, 0.2)"
+      />
 
       {/* Chapter 3: The Meadow */}
       <SectionErrorBoundary name="skills">
@@ -136,7 +144,11 @@ export default function Home() {
       </SectionErrorBoundary>
 
       {/* Terrain: night hills → footer */}
-      <SectionDivider variant="night-hills" fillColor="rgba(26, 10, 9, 0.5)" />
+      <SectionDivider
+        variant="night-hills"
+        topColor="rgba(26, 10, 9, 0.5)"
+        fillColor="rgba(26, 10, 9, 0.55)"
+      />
 
       {/* Night Falls */}
       <Footer />

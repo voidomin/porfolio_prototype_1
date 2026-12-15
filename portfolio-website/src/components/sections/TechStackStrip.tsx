@@ -35,13 +35,19 @@ const TECH_STACK: TechItem[] = [
 
 export const TechStackStrip = () => {
   return (
-    <div className="relative z-10 py-10">
+    <div
+      className="relative z-10 py-10"
+      style={{
+        background:
+          "linear-gradient(180deg, rgba(13, 32, 13, 0.6) 0%, rgba(13, 32, 13, 0.42) 100%)",
+      }}
+    >
       <motion.p
         initial={{ opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5 }}
-        className="text-center text-xs tracking-[0.25em] uppercase text-forest-900/40 mb-5"
+        className="text-center text-xs tracking-[0.25em] uppercase text-forest-100/75 font-semibold mb-5"
       >
         Built for this trail with
       </motion.p>
@@ -57,9 +63,9 @@ export const TechStackStrip = () => {
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: index * 0.06 }}
               whileHover={{ scale: 1.05, y: -2 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-950/5 backdrop-blur-md border border-forest-950/15 text-sm text-forest-900/80 hover:bg-forest-950/10 hover:border-forest-950/25 hover:shadow-md transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-950/65 backdrop-blur-md border border-forest-300/20 text-sm text-forest-50 hover:bg-forest-900/80 hover:border-forest-300/35 shadow-sm transition-colors"
             >
-              <Icon className="h-4 w-4 text-forest-800" />
+              <Icon className="h-4 w-4 text-forest-300" />
               {tech.name}
             </motion.div>
           );

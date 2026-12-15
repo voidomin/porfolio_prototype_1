@@ -60,13 +60,15 @@ export const PublicationsSection = () => {
           transition={{ duration: 0.7 }}
           className="text-center mb-16"
         >
-          <ChapterMarker color="#f0b429" />
-          <AccentLineReveal className="bg-dawn-500" />
-          <p className="text-dawn-600/50 text-sm tracking-[0.3em] uppercase mb-4">Chapter Five</p>
-          <h2 className="text-4xl md:text-5xl font-bold text-stone-900 mb-4">
-            The <span className="text-dawn-600">Clearing</span>
+          <ChapterMarker color="#fbdf85" />
+          <AccentLineReveal className="bg-dawn-400" />
+          <p className="text-dawn-200/90 text-sm font-semibold tracking-[0.3em] uppercase mb-3 drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
+            Chapter Five
+          </p>
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]">
+            The <span className="text-dawn-300">Clearing</span>
           </h2>
-          <p className="text-stone-600/60 max-w-xl mx-auto">
+          <p className="text-dawn-50/85 max-w-xl mx-auto drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
             A single research chapter, told like a story found in an afternoon clearing.
           </p>
         </motion.div>
@@ -155,7 +157,7 @@ export const PublicationsSection = () => {
           >
             <Link
               href={`/blog/${relatedPost.slug}`}
-              className="group mt-6 flex items-center gap-4 rounded-2xl bg-white/60 backdrop-blur-sm border border-dawn-200/40 p-5 transition-all duration-300 hover:bg-white/80 hover:border-dawn-300/60 hover:shadow-md"
+              className="group mt-6 flex items-center gap-4 rounded-2xl bg-white/90 backdrop-blur-md border border-dawn-200/60 p-5 transition-all duration-300 hover:bg-white hover:border-dawn-300 shadow-lg"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-dawn-100 text-dawn-700">
                 <PenLine className="h-4 w-4" />

@@ -1,81 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion, useReducedMotion, type Variants } from "motion/react";
-import dynamic from "next/dynamic";
+import { motion, type Variants } from "motion/react";
 import Link from "next/link";
 import { ArrowDown, MapPin, CircleDot } from "lucide-react";
 import { personalProfile } from "@/data/portfolio";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { PerspectiveTilt } from "@/components/ui/PerspectiveTilt";
-import { SectionErrorBoundary } from "@/components/ui/SectionErrorBoundary";
-import { useIsDesktopPointer } from "@/hooks/useIsDesktopPointer";
-import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { scrollTo } from "@/lib/lenis";
-
-// Real three.js + react-three-fiber scene — dynamically imported with
-// ssr:false (Canvas needs real WebGL/browser APIs that break Next's
-// server-render pass) and only rendered on desktop, non-reduced-motion
-// below. Mobile and reduced-motion visitors never fetch this chunk at
-// all — the check gates the import, not just the render.
-const HeroScene = dynamic(() => import("@/components/three/HeroScene"), { ssr: false });
 
 /* ──────────────────────────────────────────────────────────
    HeroSection – "Chapter 1: Dawn"
    Full-viewport cinematic hero where the name rises with
-   the dawn. The NatureScene background provides mountains
-   and sky; this section overlays text, location badge,
-   and animated entrance.
+   the dawn. The unified NatureScene / LivingNatureScene
+   background provides the continuous 3D sky, sun, and alpine
+   mountains behind the entire journey; this section overlays
+   the headline, location badge, CTAs, and animated entrance.
    ────────────────────────────────────────────────────────── */
 
 export const HeroSection = () => {
-  const prefersReducedMotion = useReducedMotion();
-  const isDesktop = useIsDesktopPointer(768);
-  // The 3D scene's WebGL render loop runs every frame for as long as it's
-  // mounted, regardless of visibility — confirmed via a real production
-  // performance trace showing it still actively rendering (Three.js
-  // setSize / long main-thread tasks) thousands of pixels scrolled past it.
-  // Unmount it once genuinely far away; rootMargin keeps it mounted for a
-  // full viewport height on either side so it preloads before scrolling in
-  // and doesn't pop in/out abruptly right at the boundary.
-  const { elementRef: heroRef, isIntersecting: heroNearViewport } = useIntersectionObserver({
-    rootMargin: "100% 0px 100% 0px",
-    triggerOnce: false,
-  });
-
-  // Three.js's initial WebGL setup (shader compilation, context creation,
-  // renderer.setSize) is expensive enough to contend with the browser's own
-  // early rendering work — confirmed via a real CDP trace: with the 3D
-  // scene never mounting (reduced-motion), a 0.48 layout-shift score on
-  // NatureScene's fixed-position background (unrelated code, no randomness)
-  // dropped to zero. Deferring the *first* mount until the browser reports
-  // idle (capped at 1s so it still shows up promptly) keeps that expensive
-  // setup off the critical initial-render path; it never re-defers on
-  // subsequent scroll-away/back remounts, only the first one matters here.
-  const [readyForHeavyMount, setReadyForHeavyMount] = useState(false);
-  useEffect(() => {
-    const ric = window.requestIdleCallback;
-    if (ric) {
-      const id = ric(() => setReadyForHeavyMount(true), { timeout: 1000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(() => setReadyForHeavyMount(true), 200);
-    return () => window.clearTimeout(id);
-  }, []);
-
-  const heroSceneWillMount =
-    isDesktop && !prefersReducedMotion && heroNearViewport && readyForHeavyMount;
-
-  // NatureScene owns the flat 2D mountains/mist by default and only fades
-  // them out once it hears this scene has actually mounted — decoupled via
-  // CustomEvent (same convention as the nature-campfire-* events) instead
-  // of NatureScene duplicating this gating logic itself.
-  useEffect(() => {
-    globalThis.dispatchEvent(
-      new CustomEvent("hero-scene-active", { detail: { active: heroSceneWillMount } })
-    );
-  }, [heroSceneWillMount]);
-
   const letterVariants: Variants = {
     hidden: { y: 80, opacity: 0, filter: "blur(8px)" },
     visible: (i: number) => ({
@@ -104,44 +46,16 @@ export const HeroSection = () => {
   return (
     <section
       id="home"
-      ref={heroRef}
-      // min-h-dvh (not min-h-screen/100vh) — 100vh is measured against the
-      // largest possible mobile viewport (toolbar hidden), so on load, with
-      // the address bar visible, the section renders taller than what's
-      // actually visible and pushes the bottom-anchored scroll cue below
-      // the fold — the one element whose whole job is to be seen without
-      // scrolling first. dvh tracks the real, current viewport instead.
       className="relative min-h-dvh flex items-center justify-center overflow-hidden pt-20 md:pt-0"
     >
-      {/* Dawn glow overlay — a soft radial bloom anchored at the same
-          screen position NatureScene's own sun sits at rest (~15vw, 70vh
-          at scrollYProgress≈0). Sits between NatureScene (z-0) and the 3D
-          canvas (z-2) so it reads as that sun's own light spilling across
-          into the 3D relief, instead of the two layers meeting at a hard
-          seam. */}
+      {/* Subtle dawn bloom complementing the 3D sun on the left horizon */}
       <div
         className="absolute inset-0 pointer-events-none z-[1]"
         style={{
           background:
-            "radial-gradient(circle at 15% 72%, rgba(255,241,201,0.35) 0%, rgba(251,223,133,0.16) 28%, transparent 60%)",
+            "radial-gradient(circle at 18% 66%, rgba(255,241,201,0.28) 0%, rgba(251,223,133,0.12) 28%, transparent 58%)",
         }}
       />
-
-      {/* Real 3D mountain scene — replaces the flat NatureScene backdrop for
-          just this section. Desktop + non-reduced-motion only; the chunk is
-          never fetched otherwise. Sits behind the text (z-10) but above the
-          dawn glow, and scrolls away normally with the rest of the hero —
-          no pinning/fixed-position tricks. */}
-      {heroSceneWillMount && (
-        <div className="absolute inset-0 z-[2]">
-          {/* Isolated from the rest of the hero — a WebGL context-creation
-              failure (old GPU, WebGL disabled, some in-app browsers) should
-              only lose the 3D graphic, not the headline/CTAs alongside it. */}
-          <SectionErrorBoundary name="hero-3d-scene">
-            <HeroScene />
-          </SectionErrorBoundary>
-        </div>
-      )}
 
       {/* Central content — subtle cursor-tracked 3D tilt gives the hero real
           depth instead of sitting flat on one plane; same transform math as
@@ -277,7 +191,7 @@ export const HeroSection = () => {
         >
           <Link
             href="/overview"
-            className="text-sm text-forest-900/50 hover:text-forest-900/80 underline underline-offset-4 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/65 hover:bg-white/85 backdrop-blur-md border border-forest-950/15 text-sm font-medium text-forest-950 shadow-sm transition-all"
           >
             Quick Overview →
           </Link>
@@ -289,14 +203,14 @@ export const HeroSection = () => {
           variants={fadeUpVariants}
           initial="hidden"
           animate="visible"
-          className="flex flex-wrap gap-3 justify-center mt-10"
+          className="flex flex-wrap gap-2.5 justify-center mt-7 mb-14"
         >
           {(
             personalProfile.tags ?? ["Data + Craft", "Full-Stack", "Mountain calm", "Dawn trails"]
           ).map((label) => (
             <span
               key={label}
-              className="px-4 py-2 rounded-full bg-forest-950/5 backdrop-blur-sm border border-forest-950/10 text-sm text-forest-900/70"
+              className="px-4 py-1.5 rounded-full bg-forest-950/70 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-medium text-dawn-50 shadow-sm"
             >
               {label}
             </span>
@@ -309,7 +223,7 @@ export const HeroSection = () => {
         initial={{ opacity: 0, y: 20, x: "-50%" }}
         animate={{ opacity: 1, y: 0, x: "-50%" }}
         transition={{ delay: 1.5, duration: 0.6 }}
-        className="absolute bottom-10 left-1/2 z-10"
+        className="absolute bottom-6 left-1/2 z-10"
       >
         <motion.a
           href="#about"
@@ -317,14 +231,14 @@ export const HeroSection = () => {
             e.preventDefault();
             scrollTo("#about");
           }}
-          className="flex flex-col items-center gap-2 text-forest-800/60 hover:text-forest-900 transition-colors"
-          animate={{ y: [0, 8, 0] }}
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-forest-950/75 hover:bg-forest-950/90 backdrop-blur-md border border-white/15 text-dawn-100 hover:text-white shadow-lg transition-colors whitespace-nowrap"
+          animate={{ y: [0, 6, 0] }}
           transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
         >
-          <span className="text-xs tracking-[0.2em] uppercase font-semibold">
+          <span className="text-[11px] tracking-[0.2em] uppercase font-semibold">
             Begin the journey
           </span>
-          <ArrowDown className="w-4 h-4 text-forest-800" />
+          <ArrowDown className="w-3.5 h-3.5 text-dawn-300" />
         </motion.a>
       </motion.div>
 

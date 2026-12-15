@@ -148,7 +148,7 @@ const MobileMenu = ({ isOpen, onClose, onLinkClick }: MobileMenuProps) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] md:hidden"
           />
 
           <motion.div
@@ -158,25 +158,38 @@ const MobileMenu = ({ isOpen, onClose, onLinkClick }: MobileMenuProps) => {
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="fixed top-0 right-0 h-full w-80 max-w-[80vw] z-50 bg-night-950/95 backdrop-blur-xl border-l border-white/10 md:hidden"
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="fixed top-0 right-0 h-full w-80 max-w-[82vw] z-[70] bg-night-950/95 backdrop-blur-xl border-l border-white/10 md:hidden flex flex-col"
           >
-            <div className="p-6 pt-20">
-              <div className="space-y-2">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+              <span className="text-base font-semibold tracking-wide text-white/90">
+                {personalProfile.name}
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close navigation menu"
+                className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="space-y-1.5">
                 {navigationItems.map((item, i) => (
                   <motion.a
                     key={item.href}
                     href={item.href}
-                    initial={{ x: 40, opacity: 0 }}
+                    initial={{ x: 24, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
-                    transition={{ delay: i * 0.08 + 0.15, duration: 0.3 }}
+                    transition={{ delay: i * 0.04 + 0.05, duration: 0.22 }}
                     onClick={(e) => {
                       if (item.href.startsWith("#")) {
                         e.preventDefault();
                       }
                       onLinkClick(item.href);
                     }}
-                    className="block text-lg font-medium py-3 px-4 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-all"
+                    className="block text-lg font-medium py-3 px-4 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-all"
                   >
                     {item.label}
                   </motion.a>

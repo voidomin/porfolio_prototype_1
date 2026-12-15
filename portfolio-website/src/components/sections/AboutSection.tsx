@@ -55,7 +55,7 @@ export const AboutSection = () => {
       className="relative py-24 md:py-32 overflow-hidden"
       style={{
         background:
-          "linear-gradient(180deg, rgba(13, 32, 13, 0.35) 0%, rgba(29, 61, 29, 0.45) 15%, rgba(38, 91, 38, 0.5) 50%, rgba(29, 61, 29, 0.45) 85%, rgba(34, 73, 34, 0.35) 100%)",
+          "linear-gradient(180deg, rgba(13, 32, 13, 0.35) 0%, rgba(18, 45, 18, 0.58) 15%, rgba(22, 56, 22, 0.65) 50%, rgba(18, 45, 18, 0.58) 85%, rgba(34, 73, 34, 0.35) 100%)",
       }}
     >
       {/* Forest mist overlay */}
@@ -88,12 +88,14 @@ export const AboutSection = () => {
           viewport={{ once: true }}
           className="text-center mb-20"
         >
-          <ChapterMarker color="#5aaf5a" />
-          <p className="text-forest-300/60 text-sm tracking-[0.3em] uppercase mb-4">Chapter Two</p>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
+          <ChapterMarker color="#89cc89" />
+          <p className="text-forest-200/90 text-sm font-semibold tracking-[0.3em] uppercase mb-3 drop-shadow-[0_1px_6px_rgba(0,0,0,0.4)]">
+            Chapter Two
+          </p>
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.4)]">
             The Forest <span className="text-forest-300">Path</span>
           </h2>
-          <p className="text-forest-200/60 max-w-xl mx-auto">
+          <p className="text-forest-50/85 max-w-xl mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]">
             A quiet story of roots, engineering, and product craft.
           </p>
         </motion.div>
@@ -134,9 +136,13 @@ export const AboutSection = () => {
               </div>
             </div>
 
-            <h3 className="text-2xl font-bold text-white mb-1">{personalProfile.name}</h3>
-            <p className="text-forest-300 font-medium text-sm mb-2">{personalProfile.headline}</p>
-            <p className="text-forest-200/50 text-sm">{personalProfile.location}</p>
+            <h3 className="text-2xl font-bold text-white mb-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]">
+              {personalProfile.name}
+            </h3>
+            <p className="text-forest-200 font-semibold text-sm mb-1.5">
+              {personalProfile.headline}
+            </p>
+            <p className="text-forest-100/80 text-sm">{personalProfile.location}</p>
           </motion.div>
 
           {/* Bio content */}
@@ -147,11 +153,9 @@ export const AboutSection = () => {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="space-y-6"
           >
-            <div className="glass-nature rounded-2xl p-8">
-              <p className="text-forest-100/80 leading-relaxed text-lg mb-4">
-                {personalProfile.about}
-              </p>
-              <p className="text-forest-100/60 leading-relaxed">{personalProfile.aboutExtended}</p>
+            <div className="bg-forest-950/70 backdrop-blur-md border border-forest-300/20 shadow-xl rounded-2xl p-8">
+              <p className="text-white/90 leading-relaxed text-lg mb-4">{personalProfile.about}</p>
+              <p className="text-forest-100/80 leading-relaxed">{personalProfile.aboutExtended}</p>
             </div>
           </motion.div>
         </div>
@@ -171,18 +175,18 @@ export const AboutSection = () => {
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="flex flex-col items-center justify-center text-center p-6 glass-nature rounded-2xl min-h-[7.5rem]"
+              className="flex flex-col items-center justify-center text-center p-6 bg-forest-950/70 backdrop-blur-md border border-forest-300/20 shadow-xl rounded-2xl min-h-[7.5rem]"
             >
               <div
                 className={
                   NUMERIC_STAT.test(stat.value)
-                    ? "text-2xl md:text-3xl font-bold text-forest-300 mb-2 leading-tight"
-                    : "text-base md:text-xl font-bold text-forest-300 mb-2 leading-tight"
+                    ? "text-2xl md:text-3xl font-bold text-forest-200 mb-2 leading-tight"
+                    : "text-base md:text-xl font-bold text-forest-200 mb-2 leading-tight"
                 }
               >
                 <AnimatedNumber value={stat.value} />
               </div>
-              <div className="text-sm text-forest-200/50">{stat.label}</div>
+              <div className="text-sm font-medium text-forest-100/80">{stat.label}</div>
             </motion.div>
           ))}
         </motion.div>
@@ -217,8 +221,8 @@ export const AboutSection = () => {
                     }`}
                   >
                     {/* Trail node */}
-                    <div className="absolute left-6 md:left-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-forest-700/80 border-2 border-forest-400/40 flex items-center justify-center z-10 shadow-lg shadow-forest-900/30">
-                      <Icon className="w-4 h-4 text-forest-300" />
+                    <div className="absolute left-6 md:left-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-forest-900 border-2 border-forest-300/50 flex items-center justify-center z-10 shadow-lg shadow-forest-950/50">
+                      <Icon className="w-4 h-4 text-forest-200" />
                     </div>
 
                     {/* Card */}
@@ -227,16 +231,31 @@ export const AboutSection = () => {
                         index % 2 === 0 ? "md:pr-8" : "md:pl-8"
                       }`}
                     >
-                      <div className="glass-nature rounded-2xl p-6">
-                        <div className="flex items-center gap-2 text-forest-300 font-medium text-sm mb-2">
+                      <div
+                        id={item.id}
+                        className="bg-forest-950/75 backdrop-blur-md border border-forest-300/20 shadow-xl rounded-2xl p-6"
+                      >
+                        <div className="flex items-center gap-2 text-dawn-300 font-semibold text-xs uppercase tracking-wider mb-2">
                           <Briefcase className="h-3.5 w-3.5" />
                           {item.period}
                         </div>
-                        <h4 className="text-lg font-semibold text-white mb-1">{item.title}</h4>
-                        <div className="text-forest-400 font-medium text-sm mb-3">
+                        <h4 className="text-lg font-bold text-white mb-1">{item.title}</h4>
+                        <div className="text-forest-200 font-semibold text-sm mb-3">
                           {item.organization}
                         </div>
-                        <p className="text-forest-200/60 text-sm leading-relaxed">{item.summary}</p>
+                        <p className="text-forest-50/85 text-sm leading-relaxed">{item.summary}</p>
+                        {item.technologies && item.technologies.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-4 pt-3.5 border-t border-forest-400/15">
+                            {item.technologies.map((tech) => (
+                              <span
+                                key={tech}
+                                className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-forest-800/60 text-forest-100 border border-forest-400/25"
+                              >
+                                {tech}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </motion.div>

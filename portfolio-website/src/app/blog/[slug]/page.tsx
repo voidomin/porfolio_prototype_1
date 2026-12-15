@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { blogPosts, personalProfile } from "@/data/portfolio";
 import { SITE_URL } from "@/lib/site";
+import { BackLink } from "@/components/ui/BackLink";
 import { ReadingProgressBar } from "@/components/ui/ReadingProgressBar";
 import { ShareLinkButton } from "@/components/ui/ShareLinkButton";
 
@@ -64,21 +63,23 @@ export default async function BlogPostPage(props: BlogPostPageProps) {
   };
 
   return (
-    <main id="main-content" className="min-h-screen bg-stone-50 pt-32 pb-24 px-6">
+    <main
+      id="main-content"
+      className="relative min-h-screen overflow-hidden bg-stone-50 pt-28 pb-24 px-6 md:pt-32"
+    >
       <ReadingProgressBar />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(blogJsonLd) }}
       />
-      <article className="max-w-3xl mx-auto">
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <div className="absolute top-0 inset-x-0 h-[50vh] bg-[radial-gradient(ellipse_at_50%_0%,rgba(240,180,41,0.14),transparent_70%)]" />
+        <div className="absolute bottom-0 right-0 w-[45vw] h-[45vh] bg-[radial-gradient(circle_at_100%_100%,rgba(90,175,90,0.08),transparent_60%)]" />
+      </div>
+
+      <article className="relative z-10 max-w-3xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-8">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-forest-700 hover:text-forest-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Writing
-          </Link>
+          <BackLink href="/blog" label="Back to Writing" variant="glass" />
           <ShareLinkButton />
         </div>
 
@@ -106,9 +107,12 @@ export default async function BlogPostPage(props: BlogPostPageProps) {
           />
         </div>
 
-        <div className="prose prose-stone max-w-none">
+        <div className="rounded-3xl bg-white/85 backdrop-blur-sm border border-stone-200/80 p-7 sm:p-10 shadow-sm prose prose-stone max-w-none">
           {paragraphs.map((paragraph) => (
-            <p key={paragraph.slice(0, 40)} className="text-stone-700 leading-relaxed mb-5">
+            <p
+              key={paragraph.slice(0, 40)}
+              className="text-stone-700 leading-relaxed mb-5 last:mb-0"
+            >
               {paragraph}
             </p>
           ))}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { getSiteHost } from "@/lib/site";
+import { isContactRateLimited } from "@/lib/contactRateLimit";
 
 const TO_EMAIL = "akashkbhat2001@gmail.com";
 const FROM_EMAIL = "onboarding@resend.dev";
@@ -9,16 +10,6 @@ const MAX_NAME_LENGTH = 120;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_SUBJECT_LENGTH = 200;
 const MAX_MESSAGE_LENGTH = 2000;
-
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 5;
-const MAX_TRACKED_IPS = 1000;
-
-const ipHits = new Map<string, number[]>();
-
-export function _resetRateLimitForTests() {
-  ipHits.clear();
-}
 
 function escapeHtml(value: string): string {
   return value
@@ -37,26 +28,6 @@ function getClientIp(req: NextRequest): string {
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-function isRateLimited(ip: string, now = Date.now()): boolean {
-  const cutoff = now - RATE_LIMIT_WINDOW_MS;
-  const recent = (ipHits.get(ip) ?? []).filter((ts) => ts > cutoff);
-
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
-    ipHits.set(ip, recent);
-    return true;
-  }
-
-  recent.push(now);
-  if (!ipHits.has(ip) && ipHits.size >= MAX_TRACKED_IPS) {
-    const oldestKey = ipHits.keys().next().value;
-    if (oldestKey !== undefined) {
-      ipHits.delete(oldestKey);
-    }
-  }
-  ipHits.set(ip, recent);
-  return false;
-}
-
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -68,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    if (isRateLimited(ip)) {
+    if (isContactRateLimited(ip)) {
       return NextResponse.json(
         { error: "Too many messages sent. Please try again later." },
         { status: 429 }

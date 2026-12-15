@@ -222,7 +222,7 @@ const FormInput = ({
           onChange={onChange}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          className="w-full px-4 py-3 bg-white/8 border border-white/15 rounded-xl text-white placeholder:text-white/40 focus:border-dawn-400/50 focus:bg-white/12 focus:outline-none transition-all relative z-10"
+          className="w-full px-4 py-3 bg-white/[0.07] border border-white/15 rounded-xl text-white placeholder:text-white/40 focus:border-dawn-400/60 focus:bg-white/[0.12] focus:outline-none transition-all relative z-10"
           placeholder={placeholder}
           required={required}
           maxLength={maxLength}
@@ -291,7 +291,7 @@ const FormTextarea = ({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           maxLength={MAX_MESSAGE_CHARS}
-          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/25 focus:border-dawn-400/50 focus:bg-white/10 focus:outline-none resize-none transition-all relative z-10"
+          className="w-full px-4 py-3 bg-white/[0.07] border border-white/15 rounded-xl text-white placeholder:text-white/35 focus:border-dawn-400/60 focus:bg-white/[0.12] focus:outline-none resize-none transition-all relative z-10"
           placeholder={placeholder}
           required={required}
         />
@@ -552,24 +552,24 @@ export const ContactSection = () => {
             transition={{ duration: 0.7 }}
             className="space-y-6"
           >
-            <div className="glass-nature rounded-3xl p-8">
-              <h3 className="text-xl font-bold text-white mb-6">Contact Information</h3>
+            <div className="bg-night-950/55 backdrop-blur-md border border-white/15 rounded-3xl p-7 shadow-xl">
+              <h3 className="text-xl font-bold text-white mb-5">Contact &amp; Profiles</h3>
 
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <motion.div
                   className="flex items-center gap-4"
                   whileHover={{ x: 4 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="w-11 h-11 bg-dawn-500/80 rounded-full flex items-center justify-center shadow-lg shadow-dawn-500/20">
-                    <Mail className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 bg-dawn-500/85 rounded-full flex items-center justify-center shadow-lg shadow-dawn-500/20 shrink-0">
+                    <Mail className="w-4 h-4 text-white" />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="min-w-0">
                       <h4 className="font-semibold text-white text-sm">Email</h4>
                       <a
                         href={`mailto:${contactInfo.email}`}
-                        className="text-dusk-200/60 hover:text-dawn-300 transition-colors text-sm"
+                        className="text-dusk-100/80 hover:text-dawn-300 transition-colors text-sm truncate block"
                       >
                         {contactInfo.email}
                       </a>
@@ -577,7 +577,7 @@ export const ContactSection = () => {
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      className="p-1.5 rounded-full text-dusk-200/50 hover:text-dawn-300 hover:bg-white/5 transition-colors"
+                      className="p-2 rounded-full text-dusk-100/70 hover:text-dawn-300 hover:bg-white/10 transition-colors shrink-0"
                       title="Copy email address"
                       aria-label="Copy email address"
                     >
@@ -595,49 +595,51 @@ export const ContactSection = () => {
                   whileHover={{ x: 4 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="w-11 h-11 bg-dusk-500/80 rounded-full flex items-center justify-center shadow-lg shadow-dusk-500/20">
-                    <MapPin className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 bg-dusk-500/85 rounded-full flex items-center justify-center shadow-lg shadow-dusk-500/20 shrink-0">
+                    <MapPin className="w-4 h-4 text-white" />
                   </div>
                   <div>
                     <h4 className="font-semibold text-white text-sm">Location</h4>
-                    <p className="text-dusk-200/60 text-sm">{contactInfo.location}</p>
+                    <p className="text-dusk-100/80 text-sm">{contactInfo.location}</p>
                   </div>
                 </motion.div>
               </div>
-            </div>
 
-            <div className="glass-nature rounded-3xl p-8">
-              <h3 className="text-xl font-bold text-white mb-6">Profiles</h3>
-              <div className="flex gap-3">
-                {socialLinks.map((social, index) => {
-                  const IconComponent = socialIcons[social.icon as keyof typeof socialIcons];
-                  if (!IconComponent) return null;
+              <div className="mt-6 pt-5 border-t border-white/10 flex items-center justify-between gap-4">
+                <span className="text-xs uppercase tracking-[0.2em] text-dusk-100/60 font-semibold">
+                  Elsewhere
+                </span>
+                <div className="flex gap-2.5">
+                  {socialLinks.map((social, index) => {
+                    const IconComponent = socialIcons[social.icon as keyof typeof socialIcons];
+                    if (!IconComponent) return null;
 
-                  return (
-                    <motion.a
-                      key={social.platform}
-                      href={social.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={social.platform}
-                      title={social.platform}
-                      className="w-11 h-11 bg-white/10 border border-white/15 rounded-full flex items-center justify-center text-white/70 hover:bg-dawn-500/80 hover:text-white hover:border-dawn-500/50 transition-all duration-300"
-                      whileHover={{ scale: 1.1, y: -3 }}
-                      whileTap={{ scale: 0.95 }}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.3, delay: index * 0.1 }}
-                    >
-                      <IconComponent className="w-5 h-5" />
-                    </motion.a>
-                  );
-                })}
+                    return (
+                      <motion.a
+                        key={social.platform}
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={social.platform}
+                        title={social.platform}
+                        className="w-10 h-10 bg-white/10 border border-white/15 rounded-full flex items-center justify-center text-white/80 hover:bg-dawn-500/85 hover:text-white hover:border-dawn-400/50 transition-all duration-300"
+                        whileHover={{ scale: 1.08, y: -2 }}
+                        whileTap={{ scale: 0.95 }}
+                        initial={{ opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.3, delay: index * 0.08 }}
+                      >
+                        <IconComponent className="w-4 h-4" />
+                      </motion.a>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
             {/* Interactive Campfire */}
-            <div className="glass-nature rounded-3xl p-8 flex flex-col items-center text-center relative overflow-hidden group select-none">
+            <div className="bg-night-950/55 backdrop-blur-md border border-white/15 shadow-xl rounded-3xl p-7 flex flex-col items-center text-center relative overflow-hidden group select-none">
               <h3 className="text-xl font-bold text-white mb-3">Interactive Campfire 🔥</h3>
               <p className="text-xs text-white/50 mb-6 max-w-xs leading-relaxed">
                 Stoke the digital campfire! Click the logs below to spark high-energy rising embers
@@ -816,7 +818,7 @@ export const ContactSection = () => {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7 }}
-            className="glass-nature rounded-3xl p-8"
+            className="bg-night-950/55 backdrop-blur-md border border-white/15 shadow-xl rounded-3xl p-8"
           >
             <h3 className="text-xl font-bold text-white mb-6">Send a Message</h3>
 

@@ -264,7 +264,7 @@ export const CommandPalette = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex print:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-6 z-[90] items-center gap-2 px-3 py-2 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white/60 hover:text-white/90 hover:bg-black/30 transition-colors text-xs"
+        className="flex print:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-6 z-[90] items-center gap-2 px-3.5 py-2 rounded-full bg-forest-950/90 backdrop-blur-md border border-white/15 text-white/85 hover:text-white hover:bg-forest-900 shadow-lg shadow-black/25 transition-colors text-xs cursor-pointer"
         aria-label="Open quick navigation (Cmd+K)"
         title="Quick navigation"
       >
@@ -284,7 +284,7 @@ export const CommandPalette = () => {
               initial={{ opacity: 0, x: -4 }}
               animate={{ opacity: 1, x: 0, transition: { delay: 1.2, duration: 0.3 } }}
               exit={{ opacity: 0, transition: { duration: 0.15, delay: 0 } }}
-              className="whitespace-nowrap text-white/80"
+              className="hidden sm:inline whitespace-nowrap text-white/85"
             >
               Press ⌘K to jump anywhere
             </motion.span>

@@ -125,7 +125,7 @@ export const ChapterTitleIntro = () => {
   }, [scrollY]);
 
   return (
-    <div className="fixed bottom-6 left-6 z-[80] pointer-events-none select-none max-w-[340px] hidden md:block print:hidden">
+    <div className="fixed bottom-20 left-6 z-[80] pointer-events-none select-none max-w-[340px] hidden md:block print:hidden">
       <AnimatePresence>
         {show && activeChapter && (
           <motion.div
@@ -133,7 +133,7 @@ export const ChapterTitleIntro = () => {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -30, scale: 0.95, transition: { duration: 0.25 } }}
             transition={{ type: "spring", stiffness: 100, damping: 15 }}
-            className="pointer-events-auto flex items-stretch gap-4 p-4 rounded-2xl bg-stone-900/60 border border-amber-500/10 shadow-2xl relative overflow-hidden"
+            className="pointer-events-auto flex items-stretch gap-4 p-4 rounded-2xl bg-forest-950/90 backdrop-blur-md border border-amber-400/20 shadow-2xl relative overflow-hidden"
           >
             {/* Left accent bar */}
             <div className="w-1 bg-gradient-to-b from-amber-500/30 to-amber-500 rounded-full" />

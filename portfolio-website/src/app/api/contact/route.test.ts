@@ -2,7 +2,8 @@
  * @jest-environment node
  */
 import { NextRequest } from "next/server";
-import { POST, _resetRateLimitForTests } from "./route";
+import { POST } from "./route";
+import { resetContactRateLimitForTests } from "@/lib/contactRateLimit";
 
 const mockSend = jest.fn();
 
@@ -28,7 +29,7 @@ function makeRequest(body: Record<string, unknown>, ip = "203.0.113.1") {
 beforeEach(() => {
   mockSend.mockReset();
   mockSend.mockResolvedValue({ data: { id: "email-123" }, error: null });
-  _resetRateLimitForTests();
+  resetContactRateLimitForTests();
 });
 
 describe("POST /api/contact", () => {
