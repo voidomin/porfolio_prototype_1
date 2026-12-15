@@ -25,7 +25,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { GalleryImage } from "@/types";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
+import { galleryImages } from "@/data/portfolio";
 
 interface OptimizedImageProps {
   src: string;
@@ -288,8 +288,8 @@ export default function PhotographyGalleryPage() {
     });
   };
 
-  // Dynamic filter lists from live Google Drive or local gallery
-  const photos = useGalleryPhotos();
+  // Curated gallery synced locally from Google Drive into src/data/gallery.json
+  const photos = galleryImages;
   const cameraOptions = Array.from(new Set(photos.map((img) => img.exif?.camera).filter(Boolean)));
   const locationOptions = Array.from(
     new Set(photos.map((img) => img.exif?.location).filter(Boolean))

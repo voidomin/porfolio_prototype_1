@@ -25,7 +25,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { GalleryImage } from "@/types";
-import { useGalleryPhotos } from "@/hooks/useGalleryPhotos";
+import { galleryImages } from "@/data/portfolio";
 import { glowBloomReveal } from "@/lib/revealVariants";
 import { ChapterMarker } from "@/components/ui/ChapterMarker";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
@@ -38,14 +38,17 @@ import { useFocusTrap } from "@/hooks/useFocusTrap";
    ────────────────────────────────────────────────────────── */
 
 export const PhotographySection = () => {
-  const photos = useGalleryPhotos();
+  const photos = galleryImages;
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryImage | null>(null);
   const [photoIndex, setPhotoIndex] = useState<number>(0);
   const [isDragging, setIsDragging] = useState(false);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const markImageFailed = (id: string) =>
     setFailedImages((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  const markImageLoaded = (id: string) =>
+    setLoadedImages((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
 
   const carouselContainerRef = useRef<HTMLDivElement>(null);
   const carouselTrackRef = useRef<HTMLDivElement>(null);
@@ -311,8 +314,11 @@ export const PhotographySection = () => {
                           fill
                           sizes="(max-width: 640px) 180px, (max-width: 1024px) 240px, 280px"
                           quality={90}
+                          onLoad={() => markImageLoaded(photo.id)}
                           onError={() => markImageFailed(photo.id)}
-                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105 pointer-events-none"
+                          className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 pointer-events-none ${
+                            loadedImages.has(photo.id) ? "opacity-100" : "opacity-0"
+                          }`}
                         />
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-stone-950/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end justify-between p-4">

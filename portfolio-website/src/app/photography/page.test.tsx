@@ -135,18 +135,19 @@ describe("PhotographyGalleryPage", () => {
 
     const searchInput = screen.getByPlaceholderText(/Search by title, location, camera body.../i);
 
-    // Find a unique image title to search for, e.g., "Neon Raindrops"
-    const targetImage = galleryImages.find((img) => img.title === "Neon Raindrops");
-    expect(targetImage).toBeDefined();
+    // Pick the first gallery image with a title to search for
+    const targetImage = galleryImages.find((img) => Boolean(img.title));
+    expect(targetImage?.title).toBeDefined();
+    const targetTitle = targetImage!.title!;
 
     // Search for a specific image
-    fireEvent.change(searchInput, { target: { value: "Neon Raindrops" } });
+    fireEvent.change(searchInput, { target: { value: targetTitle } });
 
     // The searched image should be visible
-    expect(screen.getByText("Neon Raindrops")).toBeInTheDocument();
+    expect(screen.getByText(targetTitle)).toBeInTheDocument();
 
     // Other images should be filtered out
-    const otherImage = galleryImages.find((img) => img.title === "Cathedral of Trees");
+    const otherImage = galleryImages.find((img) => img.title && img.title !== targetTitle);
     if (otherImage?.title) {
       expect(screen.queryByText(otherImage.title)).not.toBeInTheDocument();
     }
