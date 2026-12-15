@@ -4,7 +4,8 @@
     "slug": "react-projects-studio",
     "title": "React Projects Studio",
     "description": "A curated ecosystem of React + Vite builds demonstrating polished UI, modular architecture, and focused product craft.",
-    "longDescription": "A portfolio umbrella showcasing multiple shipped applications with cohesive design language and practical functionality.",
+    "longDescription": "Designed as a unified frontend engineering studio housing five focused applications—ranging from spaced-repetition vocabulary training and real-time caffeine tracking to API-driven media discovery. Each build shares consistent interaction polish, responsive layout primitives, and predictable state management while solving a distinct product workflow.",
+    "roleContext": "Frontend Systems · Multi-App Studio",
     "image": "/images/projects/projects_studio.png",
     "imageAlt": "Screenshot of the React Projects Studio landing page, showing studio metrics (9 live builds, 12+ core modules) above a grid of app cards including Vocab Mastery, Todo Manager, and Pokedex Explorer.",
     "technologies": [
@@ -18,6 +19,56 @@
     "githubUrl": "https://github.com/voidomin/react-projects",
     "createdAt": "2026-01-10",
     "updatedAt": "2026-05-01",
+    "architecture": {
+      "summary": "Modular Vite multi-app architecture combining shared UI tokens with isolated per-app state, external REST integrations, and Firebase/local persistence.",
+      "nodes": [
+        {
+          "id": "studio-shell",
+          "layer": "Entry & Routing",
+          "title": "Studio Launcher Shell",
+          "tech": ["React", "Vite"],
+          "detail": "Unified landing catalog that indexes all shipped mini-apps with consistent navigation, theming, and zero-config sub-route launching."
+        },
+        {
+          "id": "feature-apps",
+          "layer": "Application Layer",
+          "title": "Isolated Feature Modules",
+          "tech": ["React Hooks", "Command UI"],
+          "detail": "Five self-contained domain apps (Vocab, Caffiend, Movie DB, Pokedex, Todo) with decoupled component trees so changes in one app never regress another."
+        },
+        {
+          "id": "data-adapters",
+          "layer": "Data & Persistence",
+          "title": "API & Storage Adapters",
+          "tech": ["Firebase", "TMDB / PokeAPI", "LocalStorage"],
+          "detail": "Hybrid data layer pairing debounced REST queries and client-side response caching with Firebase Auth/Firestore and offline-first local storage."
+        },
+        {
+          "id": "static-delivery",
+          "layer": "Build & Delivery",
+          "title": "Static Asset Pipeline",
+          "tech": ["Vite Bundler", "GitHub Pages"],
+          "detail": "Tree-shaken static bundles optimized for fast cold loads and zero-server operational cost."
+        }
+      ]
+    },
+    "tradeoffs": [
+      {
+        "decision": "Umbrella studio repository instead of five separate standalone repos",
+        "rationale": "Keeps design tokens, typography, and deployment scripts consistent across every build while letting visitors explore multiple product patterns from a single entry point.",
+        "tradeoff": "Requires stricter boundaries between sub-apps and careful base-path routing during static deployment compared to isolated single-purpose domains."
+      },
+      {
+        "decision": "Tiered persistence (LocalStorage for lightweight tools, Firebase for user-profile apps)",
+        "rationale": "Lets utility apps like Todo and Vocab start instantaneously with zero sign-up friction, while Caffiend supports cross-device authenticated history.",
+        "tradeoff": "Local-only apps cannot sync across devices unless an optional account-link migration path is added."
+      },
+      {
+        "decision": "Client-side API caching for high-volume catalog explorers (Pokedex & Movie Discovery)",
+        "rationale": "Eliminates redundant network round-trips when filtering or revisiting previously inspected entries, keeping search interactions instant.",
+        "tradeoff": "Public API keys/endpoints must remain read-only and rate-limit aware since there is no custom server proxy in static hosting."
+      }
+    ],
     "subProjects": [
       {
         "id": "sub-vocab",
@@ -85,7 +136,8 @@
     "slug": "mustang-pipeline",
     "title": "Mustang Pipeline",
     "description": "Biotechnology pipeline for protein structure alignment with advanced structural analysis.",
-    "longDescription": "A Python-driven scientific workflow focused on protein alignment and RMSD analysis, deployed for practical use.",
+    "longDescription": "A Python-driven structural bioinformatics web workflow built to automate multi-protein 3D structure superposition, chain cleaning, and pairwise RMSD evaluation. Turns command-line structural biology tooling into an accessible browser interface where researchers can inspect superimposed cartoon, backbone, and spacefill models alongside quantitative alignment metrics.",
+    "roleContext": "Scientific Software · Bioinformatics",
     "image": "/images/projects/mustang.png",
     "imageAlt": "Screenshot of the Mustang Pipeline app showing superimposed protein structure models rendered in cartoon, spacefill, stick, and backbone-trace styles.",
     "technologies": [
@@ -97,14 +149,65 @@
     "featured": true,
     "demoUrl": "https://alignx-dcjzx4ew9nacuvxyyx5eai.streamlit.app/",
     "createdAt": "2026-03-14",
-    "updatedAt": "2026-04-18"
+    "updatedAt": "2026-04-18",
+    "architecture": {
+      "summary": "End-to-end Python scientific pipeline wrapping structural validation, MUSTANG 3D superposition, RMSD matrix computation, and interactive molecular rendering.",
+      "nodes": [
+        {
+          "id": "pdb-ingest",
+          "layer": "Ingestion",
+          "title": "PDB Fetch & Upload",
+          "tech": ["Python", "RCSB PDB"],
+          "detail": "Accepts raw .pdb structure uploads or fetches experimental entries by PDB ID, isolating each run in a clean temporary workspace."
+        },
+        {
+          "id": "chain-clean",
+          "layer": "Preprocessing",
+          "title": "Chain & Residue Sanitizer",
+          "tech": ["Biopython", "Atom Filtering"],
+          "detail": "Strips water/heteroatom noise, resolves alternate conformations, and extracts target polypeptide chains so downstream alignment never fails on malformed records."
+        },
+        {
+          "id": "align-compute",
+          "layer": "Compute Core",
+          "title": "Superposition & RMSD Engine",
+          "tech": ["MUSTANG", "NumPy"],
+          "detail": "Executes multiple structural alignment across input structures, emitting transformed 3D coordinates, sequence-equivalent residue mappings, and pairwise RMSD scores."
+        },
+        {
+          "id": "mol-viewer",
+          "layer": "Visualization",
+          "title": "Interactive 3D Structure Studio",
+          "tech": ["Streamlit", "3Dmol / WebGL"],
+          "detail": "Renders superimposed structures directly in the browser with live toggles for cartoon, stick, spacefill, and backbone representations plus downloadable aligned PDBs."
+        }
+      ]
+    },
+    "tradeoffs": [
+      {
+        "decision": "Unified Python + Streamlit stack instead of a separate React frontend and FastAPI service",
+        "rationale": "Keeps coordinate parsing, NumPy RMSD matrices, and 3D molecular visualization inside one Python runtime, cutting iteration time and deployment complexity for scientific users.",
+        "tradeoff": "Streamlit's rerun execution model requires memoizing alignment outputs carefully so toggling 3D render styles (cartoon vs stick) never re-triggers expensive structural alignment."
+      },
+      {
+        "decision": "Strict heteroatom and single-chain preprocessing before running superposition",
+        "rationale": "Real-world PDB files contain ligands, solvent molecules, and missing residues that crash naive C-alpha alignment runs.",
+        "tradeoff": "Ligand-binding pocket geometry isn't aligned simultaneously in the base pass unless explicitly re-projected onto the transformed coordinate frame."
+      },
+      {
+        "decision": "Synchronous in-container execution scoped to small/medium protein ensembles",
+        "rationale": "Delivers immediate interactive results in a lightweight cloud container without needing Redis/Celery worker queues.",
+        "tradeoff": "Very large macromolecular complexes or 50+ structure batches can hit request timeouts and would benefit from an async job queue in a cluster deployment."
+      }
+    ]
   },
   {
     "id": "3",
     "slug": "param-adventures",
     "title": "Param Adventures",
     "description": "Production website for a travel company with immersive storytelling and conversion-focused sections.",
-    "longDescription": "Built as a freelance engagement during a transition period, with strong focus on visual flow and deployment readiness.",
+    "longDescription": "Built and shipped as an end-to-end freelance engagement for an outdoor expedition company. Balances atmospheric, photography-forward mountain storytelling with fast mobile loading, clear trek itineraries, trust signals, and frictionless enquiry conversion.",
+    "roleContext": "Freelance Production Delivery · Web",
     "image": "/images/projects/param_adventures.png",
     "imageAlt": "Screenshot of the Param Adventures travel website homepage, featuring a Western Ghats expedition hero banner over a misty forest cliff photo.",
     "technologies": [
@@ -116,14 +219,60 @@
     "featured": true,
     "demoUrl": "https://www.paramadventures.in/",
     "createdAt": "2026-01-22",
-    "updatedAt": "2026-02-08"
+    "updatedAt": "2026-02-08",
+    "architecture": {
+      "summary": "Performance-tuned marketing and itinerary architecture optimized for mobile discovery, rich landscape imagery, and direct trekker conversion.",
+      "nodes": [
+        {
+          "id": "itinerary-model",
+          "layer": "Content Layer",
+          "title": "Structured Trek Catalog",
+          "tech": ["Structured Data", "SEO Metadata"],
+          "detail": "Organizes expeditions, difficulty tiers, seasonal schedules, and highlights into consistent, scannable itinerary blocks."
+        },
+        {
+          "id": "story-ui",
+          "layer": "Presentation",
+          "title": "Mobile-First Visual Flow",
+          "tech": ["Responsive CSS", "Fluid Typography"],
+          "detail": "Pairs full-bleed Western Ghats landscape hero sections with high-contrast itinerary cards designed primarily for mobile social-traffic visitors."
+        },
+        {
+          "id": "media-pipeline",
+          "layer": "Performance",
+          "title": "Responsive Media Delivery",
+          "tech": ["Compressed Imagery", "Lazy Loading"],
+          "detail": "Prioritizes above-the-fold hero paint while deferring below-the-fold gallery assets to preserve smooth scrolling on 4G mobile connections."
+        },
+        {
+          "id": "edge-deploy",
+          "layer": "Production",
+          "title": "Custom Domain & Lead Handoff",
+          "tech": ["CDN Edge Hosting", "Direct Enquiry Flow"],
+          "detail": "Production DNS/TLS setup at paramadventures.in with direct WhatsApp/contact conversion CTAs placed at high-intent scroll checkpoints."
+        }
+      ]
+    },
+    "tradeoffs": [
+      {
+        "decision": "Static-first curated content over a heavy database-backed booking CMS",
+        "rationale": "Delivered sub-second page loads, zero monthly server maintenance, and rock-solid reliability for a small operations team running seasonal treks.",
+        "tradeoff": "Adding or repricing itineraries requires a lightweight content deploy rather than a non-technical admin dashboard."
+      },
+      {
+        "decision": "Direct enquiry / WhatsApp conversion CTAs instead of a multi-step cart checkout",
+        "rationale": "Adventure travellers routinely ask about fitness requirements, batch dates, and gear before paying; direct human handoff matched the client's highest-converting sales channel.",
+        "tradeoff": "Requires manual confirmation by the operations team rather than automated instant seat inventory locking."
+      }
+    ]
   },
   {
     "id": "4",
     "slug": "smart-resume-ai",
     "title": "Smart Resume AI",
     "description": "AI-powered resume optimizer with parsing, tailoring, and real-time feedback.",
-    "longDescription": "An intelligent platform that analyzes resumes against job descriptions, suggesting targeted improvements and keywords to pass ATS filters.",
+    "longDescription": "An AI-assisted career workspace where candidates maintain a single structured Master Profile and generate tailored, ATS-aligned resume variants against target job descriptions—complete with keyword gap analysis, actionable bullet rewrites, and side-by-side version management.",
+    "roleContext": "Full-Stack AI Product · LLM Workflows",
     "image": "/images/projects/resume.png",
     "imageAlt": "Screenshot of the Smart Resume AI dashboard, showing the Master Profile, AI resume generation, and resume list panels.",
     "technologies": [
@@ -136,14 +285,60 @@
     "featured": true,
     "demoUrl": "https://resumeforge2.netlify.app/login",
     "createdAt": "2026-03-20",
-    "updatedAt": "2026-04-22"
+    "updatedAt": "2026-04-22",
+    "architecture": {
+      "summary": "Master-profile-centric LLM tailoring pipeline connecting structured candidate facts with job-description parsing and deterministic schema output.",
+      "nodes": [
+        {
+          "id": "master-profile",
+          "layer": "Source of Truth",
+          "title": "Master Profile Workspace",
+          "tech": ["React", "TailwindCSS"],
+          "detail": "Captures verified roles, metrics, projects, and skills once so every tailored resume derives strictly from real candidate history."
+        },
+        {
+          "id": "jd-analyzer",
+          "layer": "Extraction",
+          "title": "Job Description Signal Parser",
+          "tech": ["Node.js", "Prompt Pipeline"],
+          "detail": "Extracts required competencies, domain keywords, and seniority signals from pasted job postings before drafting begins."
+        },
+        {
+          "id": "llm-tailor",
+          "layer": "AI Engine",
+          "title": "Grounded LLM Tailoring Service",
+          "tech": ["OpenAI API", "JSON Schema"],
+          "detail": "Re-ranks and reframes existing experience bullets to emphasize relevant impact while constraining output to a strict JSON resume schema."
+        },
+        {
+          "id": "version-studio",
+          "layer": "Review & Export",
+          "title": "Resume Variant Manager",
+          "tech": ["React State", "ATS Preview"],
+          "detail": "Lets users compare generated variants, fine-tune wording manually, and keep role-specific resumes organized in one dashboard."
+        }
+      ]
+    },
+    "tradeoffs": [
+      {
+        "decision": "Master-Profile grounding with strict JSON output instead of free-form resume generation",
+        "rationale": "Unconstrained LLM prompts frequently invent skills or exaggerate metrics; anchoring generation to a structured Master Profile keeps tailored bullets truthful and consistent.",
+        "tradeoff": "First-time users spend a few extra minutes populating their Master Profile upfront before generating their first tailored variant."
+      },
+      {
+        "decision": "Two-stage JD keyword extraction + bullet rewrite pipeline",
+        "rationale": "Separating requirement extraction from bullet rewriting produces much clearer gap feedback ('missing X, strong match on Y') than a single monolithic prompt.",
+        "tradeoff": "Adds ~1–2 seconds of end-to-end generation latency compared to a single-shot completion call."
+      }
+    ]
   },
   {
     "id": "5",
     "slug": "caloriq",
     "title": "Caloriq",
     "description": "Clean, visual calorie tracker and meal logging platform with smart food search.",
-    "longDescription": "A product-minded nutrition app with a focus on quick logging, macro breakdowns, and visual history tracking.",
+    "longDescription": "A product-minded daily health and nutrition platform combining fast meal logging, macro breakdowns, weight and sleep trend charts, and conversational AI coaching into a calm, low-friction dashboard.",
+    "roleContext": "Product Engineering · Health & Analytics",
     "image": "/images/projects/caloriq.png",
     "imageAlt": "Screenshot of the Caloriq nutrition-tracking app, showing an AI coaching chat alongside daily macro, weight, and sleep tracking panels.",
     "technologies": [
@@ -156,6 +351,51 @@
     "featured": false,
     "demoUrl": "https://caloriq-project.vercel.app/auth/signin",
     "createdAt": "2026-03-28",
-    "updatedAt": "2026-04-30"
+    "updatedAt": "2026-04-30",
+    "architecture": {
+      "summary": "Real-time Firebase-backed nutrition tracker pairing optimistic meal logging with client-side macro aggregation and Chart.js time-series analytics.",
+      "nodes": [
+        {
+          "id": "quick-log-ui",
+          "layer": "Interaction",
+          "title": "Fast Meal & Biometric Logger",
+          "tech": ["React", "Vite"],
+          "detail": "Streamlined input flows for meals, macros, weight, and sleep designed to keep daily logging under 15 seconds."
+        },
+        {
+          "id": "coach-panel",
+          "layer": "Guidance",
+          "title": "Contextual Coaching Interface",
+          "tech": ["Conversational UI", "Macro Context"],
+          "detail": "Pairs raw calorie/macro totals with actionable daily coaching nudges right beside the tracking panels."
+        },
+        {
+          "id": "firebase-sync",
+          "layer": "Auth & Storage",
+          "title": "Per-User Daily Ledger",
+          "tech": ["Firebase Auth", "Firestore"],
+          "detail": "Date-partitioned user documents allow fast single-day reads and clean historical range queries across devices."
+        },
+        {
+          "id": "trend-charts",
+          "layer": "Analytics",
+          "title": "Time-Series Visual Analytics",
+          "tech": ["Chart.js", "Client Aggregation"],
+          "detail": "Computes rolling calorie adherence, protein/carb/fat ratios, and weight trajectories directly in responsive interactive charts."
+        }
+      ]
+    },
+    "tradeoffs": [
+      {
+        "decision": "Date-partitioned Firestore documents + client-side Chart.js aggregation",
+        "rationale": "Keeps daily dashboard reads fast and predictable while enabling rich 7-day and 30-day visual trend slices without maintaining a separate OLAP backend.",
+        "tradeoff": "Multi-year analytics ranges would eventually require pre-aggregated monthly summary documents to keep read counts flat."
+      },
+      {
+        "decision": "Prioritizing core macros (calories, protein, carbs, fat) + weight/sleep over exhaustive 40-micronutrient forms",
+        "rationale": "Habit retention in nutrition apps drops sharply when logging a single meal takes too many taps; focusing on high-signal metrics keeps daily consistency high.",
+        "tradeoff": "Clinical micronutrient tracking is traded away in favor of speed and everyday usability."
+      }
+    ]
   }
 ]

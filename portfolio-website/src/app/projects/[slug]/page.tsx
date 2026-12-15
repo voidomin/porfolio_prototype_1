@@ -12,8 +12,11 @@ import { SITE_URL } from "@/lib/site";
 import { BackLink } from "@/components/ui/BackLink";
 import { ChapterMarker } from "@/components/ui/ChapterMarker";
 import { GlassPanel } from "@/components/ui/GlassPanel";
+import { ReadingProgressBar } from "@/components/ui/ReadingProgressBar";
 import { ShareLinkButton } from "@/components/ui/ShareLinkButton";
 import { TechChip } from "@/components/ui/TechChip";
+import { ArchitectureFlow, EngineeringTradeoffs } from "@/components/projects/CaseStudyEngineering";
+import { MustangProteinViewer } from "./MustangProteinViewer";
 import { ProjectHero } from "./ProjectHero";
 
 interface ProjectPageProps {
@@ -117,6 +120,7 @@ export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
       id="main-content"
       className="relative min-h-screen overflow-hidden bg-stone-50 pt-28 pb-24 md:pt-32"
     >
+      <ReadingProgressBar />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(projectJsonLd) }}
@@ -147,10 +151,46 @@ export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
           </span>
         </div>
 
-        <p className="text-river-600/60 text-xs tracking-[0.3em] uppercase mb-2">Case Study</p>
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-stone-900 mb-6">
-          {project.title}
-        </h1>
+        <p className="text-river-700 text-xs font-semibold tracking-[0.3em] uppercase mb-2">
+          Case Study
+        </p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-6">
+          <div>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-stone-900 mb-3">
+              {project.title}
+            </h1>
+            <p className="text-base sm:text-lg text-stone-600 max-w-2xl leading-relaxed">
+              {project.description}
+            </p>
+          </div>
+
+          {(project.demoUrl || project.githubUrl) && (
+            <div className="flex flex-wrap gap-3 shrink-0">
+              {project.demoUrl && (
+                <a
+                  href={project.demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-forest-800 text-white font-semibold text-sm hover:bg-forest-700 shadow-md shadow-forest-900/10 transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  View Live Demo
+                </a>
+              )}
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-stone-300 bg-white/75 backdrop-blur-sm text-stone-800 font-semibold text-sm hover:bg-white transition-colors"
+                >
+                  <LuGithub className="w-4 h-4" />
+                  View Source
+                </a>
+              )}
+            </div>
+          )}
+        </div>
 
         <ProjectHero
           cover={project.image}
@@ -158,41 +198,53 @@ export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
           images={project.images}
         />
 
-        <div className="flex flex-wrap gap-4 mb-12">
-          {project.demoUrl && (
-            <a
-              href={project.demoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-forest-800 text-white font-semibold text-sm hover:bg-forest-700 transition-colors"
-            >
-              <ExternalLink className="w-4 h-4" />
-              View Live Demo
-            </a>
-          )}
-          {project.githubUrl && (
-            <a
-              href={project.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-stone-300 bg-white/40 backdrop-blur-sm text-stone-700 font-semibold text-sm hover:bg-stone-100 transition-colors"
-            >
-              <LuGithub className="w-4 h-4" />
-              View Source
-            </a>
-          )}
+        {/* At-a-Glance Case Study Metadata Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          <GlassPanel padding="md">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-stone-500 mb-1">
+              Scope &amp; Context
+            </p>
+            <p className="text-sm font-semibold text-stone-900">
+              {project.roleContext ?? `End-to-End ${project.category} Build`}
+            </p>
+          </GlassPanel>
+          <GlassPanel padding="md">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-stone-500 mb-1">
+              Primary Stack
+            </p>
+            <p className="text-sm font-semibold text-stone-900 leading-snug">
+              {project.technologies.join(" · ")}
+            </p>
+          </GlassPanel>
+          <GlassPanel padding="md">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-stone-500 mb-1">
+              Delivery Status
+            </p>
+            <p className="text-sm font-semibold text-forest-800">
+              {project.demoUrl ? "Live Production Deployment" : "Shipped Build"} ·{" "}
+              {new Date(project.updatedAt).getFullYear()}
+            </p>
+          </GlassPanel>
         </div>
-
-        <GlassPanel padding="lg" className="mb-6">
-          <h2 className={SECTION_HEADING}>Overview</h2>
-          <p className="text-stone-700 leading-relaxed text-base">{project.description}</p>
-        </GlassPanel>
 
         {project.longDescription && (
           <GlassPanel padding="lg" className="mb-6">
-            <h2 className={SECTION_HEADING}>Approach</h2>
+            <h2 className={SECTION_HEADING}>Engineering Overview &amp; Approach</h2>
             <p className="text-stone-700 leading-relaxed text-base">{project.longDescription}</p>
           </GlassPanel>
+        )}
+
+        {project.slug === "mustang-pipeline" && <MustangProteinViewer />}
+
+        {project.architecture && (
+          <ArchitectureFlow
+            summary={project.architecture.summary}
+            nodes={project.architecture.nodes}
+          />
+        )}
+
+        {project.tradeoffs && project.tradeoffs.length > 0 && (
+          <EngineeringTradeoffs tradeoffs={project.tradeoffs} />
         )}
 
         <GlassPanel padding="lg" className="mb-6">

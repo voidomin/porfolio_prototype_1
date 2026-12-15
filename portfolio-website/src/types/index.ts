@@ -7,12 +7,27 @@ export interface SubProject {
   technologies: string[];
 }
 
+export interface ArchitectureNode {
+  id: string;
+  layer: string;
+  title: string;
+  tech: string[];
+  detail: string;
+}
+
+export interface ProjectTradeoff {
+  decision: string;
+  rationale: string;
+  tradeoff: string;
+}
+
 export interface Project {
   id: string;
   slug: string;
   title: string;
   description: string;
   longDescription?: string;
+  roleContext?: string;
   image: string;
   /** Real description of what's shown in `image`, for the <img> alt text —
    * distinct from `title`, which names the project, not the screenshot. */
@@ -27,6 +42,11 @@ export interface Project {
    * absent, the case-study page falls back to a generic derived "Status"
    * line instead of fabricating an outcome that was never reported. */
   outcome?: string;
+  architecture?: {
+    summary: string;
+    nodes: ArchitectureNode[];
+  };
+  tradeoffs?: ProjectTradeoff[];
   createdAt: string;
   updatedAt: string;
   subProjects?: SubProject[];
@@ -90,6 +110,9 @@ export interface Skill {
   category: string;
   icon?: string;
   color?: string;
+  relatedProjects?: string[];
+  relatedExperience?: string[];
+  relatedPublications?: string[];
 }
 
 export interface ContactFormData {
@@ -138,6 +161,7 @@ export interface ExperienceItem {
   title: string;
   organization: string;
   summary: string;
+  technologies?: string[];
 }
 
 export interface Publication {
