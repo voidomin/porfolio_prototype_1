@@ -545,11 +545,11 @@ export function PhotoStoryMap({ photos, onSelectPhoto }: PhotoStoryMapProps) {
             </button>
           </div>
 
-          {/* Click-to-Open Floating Glass Field Note Card */}
+          {/* Click-to-Open Floating Glass Field Note Card (bottom-sheet on mobile, right-docked on sm+) */}
           {activeCluster && activePhoto && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute top-4 right-4 bottom-14 z-20 w-[calc(100%-2rem)] sm:w-[370px] rounded-2xl border border-white/15 bg-stone-950/90 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden"
+              className="absolute inset-x-3 bottom-14 top-auto max-h-[64%] sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-14 sm:max-h-none z-20 sm:w-[370px] rounded-2xl border border-white/15 bg-stone-950/92 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden"
             >
               {/* Card Header */}
               <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10">

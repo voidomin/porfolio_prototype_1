@@ -197,7 +197,7 @@ export default function ProteinRibbonPreview() {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative w-full h-[300px] sm:h-[340px] rounded-2xl overflow-hidden bg-gradient-to-br from-[#0c1d18] via-[#0e2621] to-[#12192e] border border-forest-800/30 cursor-grab active:cursor-grabbing select-none"
+        className="relative w-full h-[300px] sm:h-[340px] rounded-2xl overflow-hidden bg-gradient-to-br from-[#0c1d18] via-[#0e2621] to-[#12192e] border border-forest-800/30 cursor-grab active:cursor-grabbing select-none touch-pan-y"
       >
         <Canvas camera={{ position: [0, 0, 5.2], fov: 42 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
           <ambientLight intensity={0.65} />

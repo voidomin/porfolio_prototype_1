@@ -45,8 +45,26 @@ export const PhotographySection = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
-  const markImageFailed = (id: string) =>
+  const [retryCounts, setRetryCounts] = useState<Record<string, number>>({});
+  const markImageFailed = (id: string) => {
+    const attempts = retryCounts[id] ?? 0;
+    if (attempts < 1) {
+      setTimeout(() => {
+        setRetryCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+      }, 800);
+      return;
+    }
     setFailedImages((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  };
+  const retryImage = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFailedImages((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setRetryCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+  };
   const markImageLoaded = (id: string) =>
     setLoadedImages((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
 
@@ -306,9 +324,23 @@ export const PhotographySection = () => {
                           <span className="text-[10px] uppercase tracking-wider font-semibold">
                             Image unavailable
                           </span>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => retryImage(photo.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                retryImage(photo.id, e as unknown as React.MouseEvent);
+                              }
+                            }}
+                            className="mt-1 px-2.5 py-1 rounded-full bg-stone-800 text-white text-[10px] font-semibold uppercase tracking-wider hover:bg-stone-700 transition cursor-pointer"
+                          >
+                            Retry
+                          </span>
                         </div>
                       ) : (
                         <Image
+                          key={`${photo.id}-${retryCounts[photo.id] ?? 0}`}
                           src={photo.src}
                           alt={photo.alt}
                           fill

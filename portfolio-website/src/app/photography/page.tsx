@@ -24,9 +24,21 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { GalleryImage } from "@/types";
+import dynamic from "next/dynamic";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { galleryImages } from "@/data/portfolio";
-import { PhotoStoryMap } from "@/components/photography/PhotoStoryMap";
+
+const PhotoStoryMap = dynamic(
+  () => import("@/components/photography/PhotoStoryMap").then((mod) => mod.PhotoStoryMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[68vh] min-h-[520px] rounded-2xl border border-white/10 bg-[#040710] flex items-center justify-center text-xs font-mono text-stone-400">
+        Loading 3D Topographic Field Atlas…
+      </div>
+    ),
+  }
+);
 
 interface OptimizedImageProps {
   src: string;
@@ -53,12 +65,40 @@ const OptimizedImage = ({
 }: OptimizedImageProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const handleError = () => {
+    if (retryCount < 1) {
+      setTimeout(() => setRetryCount((c) => c + 1), 800);
+      return;
+    }
+    setHasError(true);
+  };
 
   if (hasError) {
     return (
-      <div className="relative w-full h-full min-h-[140px] overflow-hidden flex flex-col items-center justify-center gap-2 bg-stone-900 text-stone-600">
+      <div className="relative w-full h-full min-h-[140px] overflow-hidden flex flex-col items-center justify-center gap-2 bg-stone-900 text-stone-500">
         <ImageOff className="w-6 h-6" />
         <span className="text-[9px] uppercase tracking-wider font-semibold">Image unavailable</span>
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={(e) => {
+            e.stopPropagation();
+            setHasError(false);
+            setRetryCount((c) => c + 1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.stopPropagation();
+              setHasError(false);
+              setRetryCount((c) => c + 1);
+            }
+          }}
+          className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 text-[9px] font-semibold uppercase tracking-wider transition cursor-pointer"
+        >
+          Retry
+        </span>
       </div>
     );
   }
@@ -66,6 +106,7 @@ const OptimizedImage = ({
   return (
     <div className={`relative w-full h-full overflow-hidden ${isLoaded ? "" : "pulse-shimmer"}`}>
       <Image
+        key={`${src}-${retryCount}`}
         src={src}
         alt={alt}
         width={fill ? undefined : width}
@@ -77,7 +118,7 @@ const OptimizedImage = ({
         placeholder={blurDataURL ? "blur" : "empty"}
         blurDataURL={blurDataURL}
         onLoad={() => setIsLoaded(true)}
-        onError={() => setHasError(true)}
+        onError={handleError}
         className={`transition-opacity duration-700 ease-out ${
           isLoaded || blurDataURL ? "opacity-100" : "opacity-0"
         } ${className}`}

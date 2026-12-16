@@ -63,7 +63,7 @@ export default defineConfig({
   webServer: {
     command: process.env.CI
       ? `npm run build && npm run start -- -p ${PORT}`
-      : `npm run dev -- -p ${PORT}`,
+      : `npm run dev:webpack -- -p ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

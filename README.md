@@ -1,142 +1,78 @@
-# 🏔️ Nature Storytelling Portfolio
+# 🏔️ Golden Hour Labs — Nature Storytelling Portfolio
 
-An immersive, scroll-driven portfolio website built with Next.js — designed as a journey through a day in the mountains, from dawn to starlit night.
+An immersive, scroll-driven portfolio website built with **Next.js 16 (App Router)**, **Three.js / React Three Fiber**, and **MapLibre GL** — designed as a continuous day-to-night alpine journey from dawn to starlit night.
 
-## ✨ Design Concept
+Live site: **https://goldenhourlabs.vercel.app**
 
-The page tells a story through nature. As visitors scroll, they travel through a complete day cycle:
+---
 
-| Chapter | Section | Time of Day | Atmosphere |
-|---------|---------|------------|------------|
-| 1 | **Hero** | Dawn | Golden sunrise, parallax mountains, cinematic name reveal |
-| 2 | **About** | Morning Forest | Misty greens, winding trail timeline |
-| 3 | **Skills** | Sunny Meadow | Bright garden beds, vine-like skill bars |
-| 4 | **Projects** | River Crossing | Stone-textured cards, water ripple effects |
-| 5 | **Publications** | Afternoon Clearing | Parchment cards, warm golden light |
-| 6 | **Photography** | Golden Hour | Art-gallery matte frames, full EXIF lightbox |
-| — | **Writing** | Field Notes | Blog/essay preview cards, linked to `/blog` |
-| 7 | **Contact** | Campfire at Dusk | Firefly particles, warm glass form |
-| — | **Footer** | Starlit Night | Twinkling stars, shooting star on hover |
+## ✨ Highlights
 
-## 🎨 Dynamic Nature Elements
+- **Unified 3D Living Alpine World (`LivingNatureScene.tsx`)**
+  - Continuous GLSL sky dome transitioning from dawn gold → alpine afternoon → twilight → starlit night.
+  - Sculpted alpine mountain ridges, Dawn half-sun + volumetric god-rays, and Chapter 4 reflective alpine water shimmer.
+  - **Real-date 3D Lunar Phase shader** synced to today's astronomical moon phase, with an interactive Footer Moon scrubber.
+  - **Interactive Night Constellations** (`ORION`, `CASSIOPEIA`, `URSA MAJOR`) with pointer-reactive hover labels.
+  - **Live Visitor Weather (`/api/weather`)** powered by Open-Meteo with 3D rain streaks, 3D drifting snowflakes, atmospheric mist, and a Footer `Clear / Mist / Rain / Snow` switcher.
+  - **Procedural Web Audio Soundscape (`SoundscapeManager.tsx`)** synced to scroll chapters and live weather (dawn birdsong, river murmur, rain, wind, crickets, campfire).
+- **Photography Gallery & 3D Topographic Field Atlas (`/photography`)**
+  - Grid, Cinematic Filmstrip, and full-width **3D Topographic Field Atlas** (MapLibre GL v5 native 3D globe + Mapzen/AWS Terrarium DEM hillshade & 3D terrain peak extrusion + atmospheric horizon glow + fullscreen exhibition mode + mood-colored on-map photo thumbnails).
+  - **Local-First Google Drive Sync (`npm run sync-photos`)** — fetches Drive photos & EXIF locally, generates AI titles/descriptions/categories via Gemini Vision only for new photos, bakes 16px WebP `blurDataURL` placeholders with `sharp`, and auto-geocodes place names via OpenStreetMap Nominatim into `src/data/gallery.json`. Zero Drive or Gemini API keys needed in production.
+- **Interactive Engineering Case Studies (`/projects/[slug]`)**
+  - Architecture flow diagrams, engineering trade-offs, `"Applied In"` skill cross-linking, dynamic `1200×630` Open Graph share cards, and an interactive **3D Protein Superposition Viewer** on `/projects/mustang-pipeline`.
+- **Hardened Security & Accessibility**
+  - Production **Content-Security-Policy (CSP)**, **HSTS**, `X-Frame-Options`, `X-Content-Type-Options`, and `Permissions-Policy` headers.
+  - Hardened `/api/contact` with IP rate limiting, honeypot spam protection, HTML escaping, and Resend error validation.
+  - `Cmd/Ctrl+K` Command Palette, Lenis smooth scrolling, focus-trapped modals, and `prefers-reduced-motion` support.
 
-- **Parallax mountain silhouettes** — 3-layer SVG mountains with depth
-- **Scroll-driven sky gradient** — dawn gold → noon blue → dusk red → midnight indigo
-- **Animated bird flocks** — SVG birds fly across the viewport periodically
-- **Floating leaf particles** — organic drift with rotation and varying opacity
-- **Sun/Moon arc** — a celestial body that moves as you scroll
-- **Twinkling stars** — fade in as you approach the footer
-- **Firefly particles** — glow in the contact section
-- **Organic terrain dividers** — mountain ridges, forest treelines, rolling hills between sections, each with its own subtle scroll-linked depth parallax
-- **Nature cursor** — leaf-green custom cursor with "Explore" tooltip
-- **Compass FAB** — floating compass rose for quick navigation
-- **Real 3D hero scene** — a genuine WebGL mountain scene (three.js + react-three-fiber) with lighting, fog, and cursor-driven camera parallax, replacing the flat 2D backdrop for just the hero; desktop-only and skipped entirely under reduced-motion so nothing extra is ever downloaded on mobile
-- **Chapter markers** — a small trail-flag vector "plants" at the top of each chapter, tying the storytelling together
-- **Buttery smooth-scroll** — Lenis-powered eased scrolling site-wide, tuned specifically so it doesn't fight trackpad input
-- **Cmd/Ctrl+K command palette** — jump to any section, project, or blog post from anywhere, including the sub-pages that have no other navigation of their own
+---
 
 ## 🛠️ Tech Stack
 
-- **Framework**: [Next.js 14](https://nextjs.org/) (App Router)
-- **Language**: TypeScript
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) with custom nature palette
-- **Animations**: [Framer Motion](https://www.framer.com/motion/) + CSS keyframes
-- **Smooth scroll**: [Lenis](https://github.com/darkroomengineering/lenis)
-- **3D**: [three.js](https://threejs.org/) + [react-three-fiber](https://docs.pmnd.rs/react-three-fiber) (hero scene only, dynamically loaded)
-- **Fonts**: [Manrope](https://fonts.google.com/specimen/Manrope), [Fraunces](https://fonts.google.com/specimen/Fraunces), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono)
-- **Icons**: [Lucide React](https://lucide.dev/) + [react-icons](https://react-icons.github.io/react-icons/) (brand logos)
-- **Email**: [Resend](https://resend.com/) (contact form)
-- **Testing**: Jest + React Testing Library
-- **Analytics**: Vercel Analytics
+- **Framework**: Next.js 16 (App Router) + React 19 + TypeScript
+- **Styling & Motion**: Tailwind CSS + Motion (Framer Motion) + Lenis
+- **3D & Mapping**: Three.js + React Three Fiber + MapLibre GL v5
+- **Email & Data**: Resend (contact form), GitHub GraphQL API (activity trail), Open-Meteo (live weather)
+- **Testing**: Jest + React Testing Library + Playwright E2E
 
-## 📁 Project Structure
-
-```
-portfolio-website/
-├── src/
-│   ├── middleware.ts             # Gates /admin and /api/admin behind ENABLE_ADMIN
-│   ├── app/
-│   │   ├── globals.css          # Nature theme, day-cycle variables
-│   │   ├── layout.tsx           # Root layout with fonts, Lenis, command palette
-│   │   ├── page.tsx             # Main page — assembles all chapters
-│   │   ├── blog/                # Writing section archive (/blog, /blog/[slug])
-│   │   ├── projects/[slug]/     # Project case-study pages
-│   │   ├── photography/         # Full photography gallery route
-│   │   ├── overview/            # Print-friendly one-page summary (/overview)
-│   │   └── admin/upload/        # Photo/project/experience CMS (ENABLE_ADMIN-gated)
-│   ├── components/
-│   │   ├── animations/
-│   │   │   ├── NatureScene.tsx   # Fixed parallax background (sky, mountains, sun, stars)
-│   │   │   ├── BirdFlock.tsx     # Animated SVG bird flocks
-│   │   │   ├── FloatingLeaves.tsx # Drifting leaf particles
-│   │   │   ├── SectionDivider.tsx # Organic terrain dividers with scroll parallax
-│   │   │   └── ScrollProgress.tsx # Sun-to-moon scroll indicator
-│   │   ├── three/
-│   │   │   └── HeroScene.tsx     # WebGL 3D mountain scene, hero-only, dynamically loaded
-│   │   ├── layout/
-│   │   │   ├── Navbar.tsx        # Transparent → frosted glass nav
-│   │   │   ├── Footer.tsx        # Starlit night footer
-│   │   │   ├── StorybookCursor.tsx # Nature-themed custom cursor
-│   │   │   └── SmoothScroll.tsx  # Lenis smooth-scroll wrapper
-│   │   ├── sections/
-│   │   │   ├── HeroSection.tsx   # Dawn — cinematic name reveal + 3D scene
-│   │   │   ├── TechStackStrip.tsx # "Built with" logo strip, right after the hero
-│   │   │   ├── AboutSection.tsx  # Forest Path — bio + trail timeline
-│   │   │   ├── SkillsSection.tsx # Meadow — garden bed skill cards
-│   │   │   ├── ProjectsSection.tsx # Stepping Stones — pinned horizontal project scroll
-│   │   │   ├── PublicationsSection.tsx # Clearing — parchment cards
-│   │   │   ├── PhotographySection.tsx  # Golden Hour — gallery + EXIF lightbox
-│   │   │   ├── WritingSection.tsx # Field Notes — blog preview cards
-│   │   │   └── ContactSection.tsx # Campfire — firefly contact form
-│   │   └── ui/
-│   │       ├── FloatingActionButton.tsx # Compass rose FAB
-│   │       ├── CommandPalette.tsx # Cmd/Ctrl+K quick navigation
-│   │       ├── ChapterMarker.tsx  # Recurring trail-flag chapter motif
-│   │       └── MountainAscentHUD.tsx # Side scroll-progress trail map
-│   ├── data/
-│   │   ├── portfolio.ts         # Most portfolio content data
-│   │   ├── projects.json        # Project entries
-│   │   ├── experience.json      # Experience timeline
-│   │   └── gallery.json         # Photography gallery entries
-│   ├── hooks/
-│   │   └── useIntersectionObserver.ts # Scroll direction + observers
-│   ├── lib/
-│   │   ├── utils.ts             # Utility functions (cn, throttle, etc.)
-│   │   └── lenis.ts             # Shared Lenis instance + scrollTo() helper
-│   └── types/
-│       └── index.ts             # TypeScript interfaces
-├── ROADMAP.md                    # What's pending
-├── CHANGELOG.md                  # What's already shipped
-└── DEVELOPMENT.md                # How this project is built/reviewed
-```
+---
 
 ## 🚀 Getting Started
 
 ```bash
-# Install dependencies
 cd portfolio-website
 npm install
 
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
+# Run local development server (recommended on macOS/Next 16)
+npm run dev:webpack
+# Open http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see the full dawn-to-night experience.
+### Environment Variables (`portfolio-website/.env.local`)
 
-## 📝 Customization
+| Variable | Required in Production (Vercel) | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical URL (`https://goldenhourlabs.vercel.app`) |
+| `RESEND_API_KEY` | Yes | Contact form email delivery (`/api/contact`) |
+| `GITHUB_TOKEN` | Yes | GitHub contribution activity (`/api/github-activity`) |
+| `GOOGLE_DRIVE_API_KEY` | Local only (`sync-photos`) | Fetch curated photos from Google Drive folder |
+| `GOOGLE_DRIVE_FOLDER_ID` | Local only (`sync-photos`) | Google Drive folder ID for gallery sync |
+| `GEMINI_API_KEY` | Local only (`sync-photos`) | Auto-caption newly added Drive photos locally |
 
-### Content
-Edit `src/data/portfolio.ts` to update your personal info, projects, skills, experience, and publications.
+### Common Commands
 
-### Photography Gallery
-Managed via `src/data/gallery.json`. The easiest way to add/edit photos is the built-in admin CMS at `/admin/upload` (drag-and-drop batch upload, GPS-based location auto-fill, crop/color/watermark editing, one-click commit) — set `ENABLE_ADMIN=true` locally to use it; the route 404s everywhere else unless that's set (see `DEVELOPMENT.md`).
+```bash
+# Sync new Google Drive photos locally (generates captions, blurDataURL & geocodes places)
+npm run sync-photos
 
-### Colors
-The nature palette is defined in `tailwind.config.js` with scales for: `dawn`, `forest`, `meadow`, `river`, `stone`, `dusk`, `night`.
+# Type-check, lint, and unit tests
+npm run type-check
+npm run lint
+npm test -- --watchAll=false
 
-## 📄 License
+# End-to-end Playwright suite
+npm run test:e2e
 
-Built with calm focus and care.
+# Production build
+npm run build
+```

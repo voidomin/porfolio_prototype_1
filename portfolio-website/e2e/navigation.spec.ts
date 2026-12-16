@@ -90,3 +90,32 @@ test.describe("Command Palette", () => {
     await expect(page.getByRole("dialog", { name: "Quick navigation" })).not.toBeVisible();
   });
 });
+
+test.describe("Footer atmospheric controls", () => {
+  test("switches weather preview mode and resets back to live weather", async ({ page }) => {
+    await page.route("**/api/weather", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ condition: "clear", temperatureC: 28, city: "Bengaluru" }),
+      })
+    );
+
+    await page.goto("/");
+    await dismissLoadingScreenIfPresent(page);
+
+    const footer = page.locator("footer");
+    await footer.scrollIntoViewIfNeeded();
+
+    // Both Moon and Weather pills render in the footer
+    const weatherTrigger = footer.getByRole("button", { name: /Weather/i });
+    await expect(weatherTrigger).toBeVisible({ timeout: 8000 });
+    await weatherTrigger.click();
+
+    await footer.getByRole("button", { name: "Snow", exact: true }).click();
+    await expect(footer.getByText(/Preview · Snow/i)).toBeVisible();
+
+    await footer.getByRole("button", { name: /Use live weather/i }).click();
+    await expect(footer.getByText("Synced to Bengaluru")).toBeVisible();
+  });
+});
