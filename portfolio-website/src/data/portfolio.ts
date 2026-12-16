@@ -87,6 +87,40 @@ export const blogPosts: BlogPost[] = [
     readingTime: 4,
     featured: true,
   },
+  {
+    id: "blog-2",
+    slug: "building-a-living-alpine-world",
+    title: "Building a Living 3D Alpine World That Listens to the Moon and Weather",
+    excerpt:
+      "How a flat parallax background evolved into a single continuous Three.js world with GLSL sky transitions, real-date lunar phases, interactive constellations, and visitor-synced weather.",
+    content:
+      "Most portfolio backgrounds are wallpaper: a hero canvas that disappears the moment you scroll past the first fold. I wanted this site to feel like walking a mountain trail from dawn to starlit night, where the sky, water, light, and sound respond continuously to where you are on the page.\n\nInstead of stacking separate WebGL canvases per section, everything lives inside one full-page React Three Fiber scene. A custom GLSL sky dome interpolates smoothly from dawn gold through alpine afternoon into twilight and deep night. Behind two open mountain ridges, a 3D sun rises from below the horizon with volumetric god-rays at dawn, gives way to a reflective alpine river shimmer mid-page, and hands the night sky over to a real-date 3D moon shader computed from today's actual lunar phase.\n\nTwo bugs taught me more than the shader math itself. First, my ground mist initially rendered a razor-sharp horizontal seam across the sky. Three.js reads an alphaMap from RGB luminance rather than the canvas alpha channel—once I swapped the gradient to a pure black-to-light-gray-to-black luminance ramp, the seam vanished instantly. Second, hovering night constellations only worked in the narrow gaps between cards because foreground DOM sections intercepted pointer events above the background canvas. Moving normalized cursor tracking to a single window pointermove listener made Orion, Cassiopeia, and Ursa Major respond effortlessly anywhere on screen.\n\nFinally, I wired the atmosphere to the visitor's real local weather through a lightweight Open-Meteo endpoint, layering 3D angled rain streaks, drifting snowflakes, or denser valley mist—paired with a subtle procedural Web Audio soundscape and a Footer switcher so anyone can preview every mood at will.",
+    image: "/images/blog/living-alpine-world",
+    author: personalProfile.name,
+    category: "engineering",
+    tags: ["three.js", "glsl", "webgl", "design engineering"],
+    publishedAt: "2026-12-15",
+    updatedAt: "2026-12-15",
+    readingTime: 5,
+    featured: true,
+  },
+  {
+    id: "blog-3",
+    slug: "local-first-photography-pipeline",
+    title: "Zero-Runtime-AI Photography: Local-First Sync and a 3D Topographic Atlas",
+    excerpt:
+      "Why I removed an entire admin CMS and runtime AI routes in favor of a local CLI sync script, 170-byte blur placeholders, and a CSP-safe MapLibre 3D globe.",
+    content:
+      "Early versions of this portfolio carried a full local admin upload studio and runtime API routes that queried Google Drive and Gemini Vision on demand. It worked locally, but deploying it exposed unnecessary attack surface and meant every cold start risked slow serverless latency or unexpected API usage.\n\nMoving the entire curation workflow into a single local command—npm run sync-photos—solved all three problems at once. When I drop new photographs into Google Drive and add a place name in the file description, the local script fetches EXIF metadata, generates editorial titles and categories via Gemini Vision only for brand-new images, bakes a ~170-byte 16px WebP blurDataURL with sharp, and geocodes the place name via OpenStreetMap Nominatim into a static gallery.json manifest. Production needs neither a Google Drive key nor a Gemini key, and every caption is reviewed before it ever ships.\n\nTo give those locations real physical context, I paired MapLibre GL v5's native 3D globe projection with CARTO Dark Matter vector coastlines and Mapzen Terrarium DEM elevation tiles. Tilting the globe reveals sculpted relief across the Himalayas and Western Ghats, with mood-colored photo thumbnail pins floating right where each frame was shot. Serving the MapLibre v5 Web Worker directly from /public kept Next.js bundling clean and allowed a strict Content-Security-Policy header to stay locked down in production.",
+    image: "/images/blog/local-first-photo-pipeline",
+    author: personalProfile.name,
+    category: "architecture",
+    tags: ["next.js", "security", "maplibre", "photography"],
+    publishedAt: "2026-12-16",
+    updatedAt: "2026-12-16",
+    readingTime: 5,
+    featured: true,
+  },
 ];
 
 export const testimonials: Testimonial[] = [];
