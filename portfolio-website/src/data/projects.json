@@ -15,8 +15,9 @@
     ],
     "category": "web",
     "featured": true,
-    "demoUrl": "https://voidomin.github.io/react-projects./",
+    "demoUrl": "https://voidomin.github.io/react-projects/",
     "githubUrl": "https://github.com/voidomin/react-projects",
+    "outcome": "9 live web builds shipped from a single modular launcher with 5 self-contained React + Vite mini-apps hosted on GitHub Pages.",
     "createdAt": "2026-01-10",
     "updatedAt": "2026-05-01",
     "architecture": {
@@ -74,8 +75,8 @@
         "id": "sub-vocab",
         "title": "Vocab Mastery",
         "description": "Spaced-repetition vocabulary trainer with themed decks and smooth learning loops.",
-        "image": "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&h=600&fit=crop",
-        "demoUrl": "https://voidomin.github.io/react-projects./vocab/",
+        "image": "/images/projects/sub-vocab.webp",
+        "demoUrl": "https://voidomin.github.io/react-projects/vocab/",
         "technologies": [
           "React",
           "Firebase",
@@ -86,8 +87,8 @@
         "id": "sub-caffiend",
         "title": "Caffiend Tracker",
         "description": "Caffeine monitoring app with Firebase-backed profiles and real-time intake tracking.",
-        "image": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&h=600&fit=crop",
-        "demoUrl": "https://voidomin.github.io/react-projects./caffiend/",
+        "image": "/images/projects/sub-caffiend.webp",
+        "demoUrl": "https://voidomin.github.io/react-projects/caffiend/",
         "technologies": [
           "React",
           "Firebase",
@@ -98,8 +99,8 @@
         "id": "sub-moviedb",
         "title": "Movie Discovery",
         "description": "Cinema-grade movie explorer with real-time search, TMDB metadata, and command palette interactions.",
-        "image": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&h=600&fit=crop",
-        "demoUrl": "https://voidomin.github.io/react-projects./movie-db/",
+        "image": "/images/projects/sub-moviedb.webp",
+        "demoUrl": "https://voidomin.github.io/react-projects/movie-db/",
         "technologies": [
           "React",
           "Vite",
@@ -110,8 +111,8 @@
         "id": "sub-pokedex",
         "title": "Pokedex Explorer",
         "description": "Interactive Pokedex with search, type filtering, and detailed stat-rich views.",
-        "image": "https://images.unsplash.com/photo-1534423861386-85a16f5d13fd?w=800&h=600&fit=crop",
-        "demoUrl": "https://voidomin.github.io/react-projects./pokedex/",
+        "image": "/images/projects/sub-pokedex.webp",
+        "demoUrl": "https://voidomin.github.io/react-projects/pokedex/",
         "technologies": [
           "React",
           "Vite",
@@ -122,8 +123,8 @@
         "id": "sub-todo",
         "title": "Todo Manager",
         "description": "Streamlined task tracking app with filters, persistence, and a focus-first interface.",
-        "image": "https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&h=600&fit=crop",
-        "demoUrl": "https://voidomin.github.io/react-projects./todo-app/",
+        "image": "/images/projects/sub-todo.webp",
+        "demoUrl": "https://voidomin.github.io/react-projects/todo-app/",
         "technologies": [
           "React",
           "Vite"
@@ -147,7 +148,8 @@
     ],
     "category": "other",
     "featured": true,
-    "demoUrl": "https://alignx-dcjzx4ew9nacuvxyyx5eai.streamlit.app/",
+    "demoUrl": "https://align-x-xi.vercel.app/",
+    "outcome": "Evolved from a command-line MUSTANG script into StructScope—a live browser-based 3D protein alignment and discovery app on Vercel.",
     "createdAt": "2026-03-14",
     "updatedAt": "2026-04-18",
     "architecture": {
@@ -218,6 +220,7 @@
     "category": "web",
     "featured": true,
     "demoUrl": "https://www.paramadventures.in/",
+    "outcome": "Shipped end-to-end production expedition website on paramadventures.in with mobile-first Western Ghats trek itineraries and direct enquiry handoff.",
     "createdAt": "2026-01-22",
     "updatedAt": "2026-02-08",
     "architecture": {
@@ -284,6 +287,7 @@
     "category": "web",
     "featured": true,
     "demoUrl": "https://resumeforge2.netlify.app/login",
+    "outcome": "Shipped live AI resume tailoring studio on Netlify pairing a verified Master Profile with structured job-description gap analysis.",
     "createdAt": "2026-03-20",
     "updatedAt": "2026-04-22",
     "architecture": {
@@ -349,7 +353,8 @@
     ],
     "category": "web",
     "featured": false,
-    "demoUrl": "https://caloriq-project.vercel.app/auth/signin",
+    "demoUrl": "https://caloriq-project.vercel.app/",
+    "outcome": "Shipped live AI fitness & nutrition tracker on Vercel uniting fast daily macro logging, biometric trend charts, and conversational coaching.",
     "createdAt": "2026-03-28",
     "updatedAt": "2026-04-30",
     "architecture": {
