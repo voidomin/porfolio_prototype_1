@@ -43,8 +43,9 @@ Live site: **https://goldenhourlabs.vercel.app**
 cd portfolio-website
 npm install
 
-# Run local development server (recommended on macOS/Next 16)
-npm run dev:webpack
+# Run local development server (Turbopack)
+npm run dev
+# (Optional webpack fallback: npm run dev:webpack)
 # Open http://localhost:3000
 ```
 
