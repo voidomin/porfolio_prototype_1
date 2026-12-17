@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { navigationItems, personalProfile } from "@/data/portfolio";
 import { cn } from "@/lib/utils";
 import { useScrollDirection } from "@/hooks/useIntersectionObserver";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { scrollTo } from "@/lib/lenis";
 
 /* ──────────────────────────────────────────────────────────
@@ -139,6 +140,23 @@ interface MobileMenuProps {
 }
 
 const MobileMenu = ({ isOpen, onClose, onLinkClick }: MobileMenuProps) => {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, drawerRef);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -148,18 +166,21 @@ const MobileMenu = ({ isOpen, onClose, onLinkClick }: MobileMenuProps) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] md:hidden"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] lg:hidden"
           />
 
           <motion.div
+            ref={drawerRef}
+            tabIndex={-1}
             id="mobile-navigation-drawer"
-            role="navigation"
+            role="dialog"
+            aria-modal="true"
             aria-label="Mobile navigation"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="fixed top-0 right-0 h-full w-80 max-w-[82vw] z-[70] bg-night-950/95 backdrop-blur-xl border-l border-white/10 md:hidden flex flex-col"
+            className="fixed top-0 right-0 h-full w-80 max-w-[82vw] z-[110] bg-night-950/95 backdrop-blur-xl border-l border-white/10 lg:hidden flex flex-col focus:outline-none"
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
               <span className="text-base font-semibold tracking-wide text-white/90">
@@ -327,7 +348,7 @@ export const Navbar = () => {
           </motion.a>
 
           {/* Desktop Navigation & Equalizer Soundwave */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-6">
             <div className="flex items-center gap-1">
               {navigationItems.map((item, i) => (
                 <motion.div
@@ -377,7 +398,7 @@ export const Navbar = () => {
           </div>
 
           {/* Mobile Actions Container */}
-          <div className="flex md:hidden items-center gap-3">
+          <div className="flex lg:hidden items-center gap-3">
             {/* Mobile Equalizer Soundwave Toggle */}
             <motion.button
               onClick={handleSoundToggle}

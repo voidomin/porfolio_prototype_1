@@ -104,6 +104,9 @@ function buildExif(meta) {
 }
 
 async function fetchDriveFiles(apiKey, folderId) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(folderId)) {
+    throw new Error("Invalid GOOGLE_DRIVE_FOLDER_ID format.");
+  }
   const files = [];
   let pageToken;
 
@@ -119,7 +122,9 @@ async function fetchDriveFiles(apiKey, folderId) {
     });
     if (pageToken) params.set("pageToken", pageToken);
 
-    const res = await fetch(`${DRIVE_API_BASE}?${params.toString()}`);
+    const res = await fetch(`${DRIVE_API_BASE}?${params.toString()}`, {
+      signal: AbortSignal.timeout(15000),
+    });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       throw new Error(`Google Drive API error (${res.status}): ${body.slice(0, 200)}`);
@@ -136,9 +141,12 @@ async function fetchDriveFiles(apiKey, folderId) {
 async function geocodePlaceName(placeName) {
   if (!placeName) return undefined;
   try {
+    // Respect Nominatim usage policy (max 1 req/sec)
+    await new Promise((r) => setTimeout(r, 1100));
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(placeName)}`;
     const res = await fetch(url, {
       headers: { "User-Agent": "goldenhourlabs-portfolio-sync/1.0" },
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) return undefined;
     const rows = await res.json();
@@ -360,7 +368,9 @@ async function main() {
     (id) => !synced.some((item) => item.id === id)
   ).length;
 
-  fs.writeFileSync(GALLERY_PATH, JSON.stringify(synced, null, 2) + "\n", "utf-8");
+  const tmpPath = `${GALLERY_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(synced, null, 2) + "\n", "utf-8");
+  fs.renameSync(tmpPath, GALLERY_PATH);
 
   console.log("\nSync complete -> src/data/gallery.json");
   console.log(

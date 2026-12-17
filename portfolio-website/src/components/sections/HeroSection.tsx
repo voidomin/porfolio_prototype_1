@@ -223,7 +223,7 @@ export const HeroSection = () => {
         initial={{ opacity: 0, y: 20, x: "-50%" }}
         animate={{ opacity: 1, y: 0, x: "-50%" }}
         transition={{ delay: 1.5, duration: 0.6 }}
-        className="absolute bottom-6 left-1/2 z-10"
+        className="absolute bottom-6 left-1/2 z-20"
       >
         <motion.a
           href="#about"
@@ -231,7 +231,7 @@ export const HeroSection = () => {
             e.preventDefault();
             scrollTo("#about");
           }}
-          className="flex items-center gap-2 px-4 py-2 rounded-full bg-forest-950/75 hover:bg-forest-950/90 backdrop-blur-md border border-white/15 text-dawn-100 hover:text-white shadow-lg transition-colors whitespace-nowrap"
+          className="flex items-center gap-2 px-4 py-2 rounded-full bg-forest-950/90 hover:bg-forest-950 backdrop-blur-md border border-white/25 text-white shadow-lg transition-colors whitespace-nowrap"
           animate={{ y: [0, 6, 0] }}
           transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
         >

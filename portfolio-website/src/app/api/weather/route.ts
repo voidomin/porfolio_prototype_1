@@ -13,6 +13,26 @@ const FALLBACK_COORDS: GeoCoords = {
   city: "Bangalore",
 };
 
+function safeDecodeCity(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function isValidCoords(lat: number, lon: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lon >= -180 &&
+    lon <= 180
+  );
+}
+
 async function resolveVisitorLocation(req: NextRequest): Promise<GeoCoords> {
   // 1. Prefer Vercel Edge geo headers in production (zero extra network hop)
   const vLat = req.headers.get("x-vercel-ip-latitude");
@@ -21,11 +41,11 @@ async function resolveVisitorLocation(req: NextRequest): Promise<GeoCoords> {
   if (vLat && vLon) {
     const lat = Number(vLat);
     const lon = Number(vLon);
-    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    if (isValidCoords(lat, lon)) {
       return {
         lat,
         lon,
-        city: vCity ? decodeURIComponent(vCity) : "Your sky",
+        city: safeDecodeCity(vCity) || "Your sky",
       };
     }
   }
@@ -42,7 +62,11 @@ async function resolveVisitorLocation(req: NextRequest): Promise<GeoCoords> {
         longitude?: number;
         city?: string;
       };
-      if (typeof data.latitude === "number" && typeof data.longitude === "number") {
+      if (
+        typeof data.latitude === "number" &&
+        typeof data.longitude === "number" &&
+        isValidCoords(data.latitude, data.longitude)
+      ) {
         return {
           lat: data.latitude,
           lon: data.longitude,
@@ -70,7 +94,7 @@ export async function GET(req: NextRequest) {
     if (!res.ok) {
       return NextResponse.json(
         { condition: "clear" as WeatherCondition, temperatureC: null, city: loc.city },
-        { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+        { headers: { "Cache-Control": "private, max-age=300" } }
       );
     }
 
@@ -89,12 +113,12 @@ export async function GET(req: NextRequest) {
         temperatureC: temp,
         city: loc.city,
       },
-      { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" } }
+      { headers: { "Cache-Control": "private, max-age=900" } }
     );
   } catch {
     return NextResponse.json(
       { condition: "clear" as WeatherCondition, temperatureC: null, city: FALLBACK_COORDS.city },
-      { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+      { headers: { "Cache-Control": "private, max-age=300" } }
     );
   }
 }

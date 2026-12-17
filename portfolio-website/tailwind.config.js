@@ -131,7 +131,7 @@ module.exports = {
       fontFamily: {
         sans: ["var(--font-manrope)", "system-ui", "sans-serif"],
         serif: ["var(--font-fraunces)", "serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        mono: ["var(--font-jetbrains)", "ui-monospace", "monospace"],
       },
       animation: {
         "fade-in-up": "fadeInUp 0.6s ease-out",

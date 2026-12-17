@@ -231,7 +231,7 @@ const ProjectCard = ({ project, index }: { project: Project; index: number }) =>
                     group-focus-within) rather than the isHovered React state,
                     so the demo/GitHub links are actually visible when a
                     keyboard user tabs to them, not just on mouse hover. */}
-                <div className="absolute inset-0 bg-forest-955/60 backdrop-blur-[2px] flex items-center justify-center gap-3 z-30 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300">
+                <div className="absolute inset-0 bg-forest-950/65 backdrop-blur-[2px] flex items-center justify-center gap-3 z-30 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300">
                   {displayDemoUrl && (
                     <motion.a
                       href={displayDemoUrl}
@@ -642,7 +642,10 @@ function DesktopLayout({
               pointerEvents: canScrollLeft ? "auto" : "none",
             }}
             onClick={() => scrollToProject(currentIndex - 1)}
-            className="p-4 rounded-full bg-white/85 hover:bg-white text-stone-850 border border-stone-200/60 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto hover:scale-110 active:scale-95 group/btn"
+            disabled={!canScrollLeft}
+            aria-hidden={!canScrollLeft}
+            tabIndex={canScrollLeft ? 0 : -1}
+            className="p-4 rounded-full bg-white/85 hover:bg-white text-stone-800 border border-stone-200/60 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto hover:scale-110 active:scale-95 group/btn"
             aria-label="Previous Project"
           >
             <svg
@@ -663,7 +666,10 @@ function DesktopLayout({
               pointerEvents: canScrollRight ? "auto" : "none",
             }}
             onClick={() => scrollToProject(currentIndex + 1)}
-            className="p-4 rounded-full bg-white/85 hover:bg-white text-stone-850 border border-stone-200/60 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto hover:scale-110 active:scale-95 group/btn"
+            disabled={!canScrollRight}
+            aria-hidden={!canScrollRight}
+            tabIndex={canScrollRight ? 0 : -1}
+            className="p-4 rounded-full bg-white/85 hover:bg-white text-stone-800 border border-stone-200/60 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto hover:scale-110 active:scale-95 group/btn"
             aria-label="Next Project"
           >
             <svg

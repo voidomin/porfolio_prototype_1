@@ -711,6 +711,12 @@ const AlpineRange = ({
   const geometry = useMemo(() => buildAlpineTerrainGeometry(config), [config]);
   const meshRef = useRef<THREE.Mesh>(null);
 
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
+
   useFrame((state) => {
     if (!meshRef.current) return;
     meshRef.current.position.y =
@@ -768,6 +774,17 @@ const LivingWorld = ({
     () => createRadialGlowTexture("rgba(255,248,195,1)", "rgba(245,185,55,0.6)"),
     []
   );
+
+  useEffect(() => {
+    return () => {
+      sunGlowTex?.dispose();
+      sunburstTex?.dispose();
+      moonGlowTex?.dispose();
+      moonTex?.dispose();
+      mistTex?.dispose();
+      particleTex?.dispose();
+    };
+  }, [sunGlowTex, sunburstTex, moonGlowTex, moonTex, mistTex, particleTex]);
 
   // Listen for live lunar-phase scrubbing & weather-mode changes from the Footer controls
   useEffect(() => {
@@ -1680,7 +1697,12 @@ export default function LivingNatureScene() {
       <Canvas
         camera={{ position: [0, 0.35, 4.6], fov: 44, near: 0.1, far: 100 }}
         dpr={[1, 1.5]}
-        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+        gl={{ antialias: true, alpha: false }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+          });
+        }}
       >
         <LivingWorld
           scrollRef={scrollRef}

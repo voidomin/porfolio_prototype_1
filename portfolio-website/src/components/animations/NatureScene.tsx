@@ -601,7 +601,7 @@ export const NatureScene = () => {
       {/* ─── Stars & Shooting Star Wish Easter Egg (layered over night sky in both 2D & 3D) ─── */}
       {mounted && (
         <motion.div
-          className="absolute inset-0 z-20"
+          className="absolute inset-0 z-20 pointer-events-none"
           style={{ opacity: starsOpacity, x: starParallaxX, y: starParallaxY }}
         >
           {!use3dWorld &&

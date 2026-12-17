@@ -164,13 +164,20 @@ export const CommandPalette = () => {
     );
   }, [items, query]);
 
-  const groupedFiltered = useMemo(() => {
+  const { groupedFiltered, indexById } = useMemo(() => {
     const groups: Record<string, PaletteItem[]> = {};
     filtered.forEach((item) => {
       groups[item.group] = groups[item.group] ?? [];
       groups[item.group].push(item);
     });
-    return groups;
+    const map = new Map<string, number>();
+    let idx = 0;
+    (["Sections", "Pages", "Projects", "Writing", "Actions"] as const).forEach((group) => {
+      (groups[group] ?? []).forEach((item) => {
+        map.set(item.id, idx++);
+      });
+    });
+    return { groupedFiltered: groups, indexById: map };
   }, [filtered]);
 
   const close = useCallback(() => {
@@ -214,27 +221,26 @@ export const CommandPalette = () => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((prev) => !prev);
-      } else if (e.key === "Escape") {
+      } else if (e.key === "Escape" && open) {
+        e.stopPropagation();
         setOpen(false);
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [open]);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setActiveIndex(0);
-      // Wait for the entrance animation frame so the input is mounted and focusable
-      requestAnimationFrame(() => inputRef.current?.focus());
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!open) return;
+    setQuery("");
+    setActiveIndex(0);
+    // Wait for the entrance animation frame so the input is mounted and focusable
+    requestAnimationFrame(() => inputRef.current?.focus());
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = prevOverflow;
     };
   }, [open]);
 
@@ -253,8 +259,6 @@ export const CommandPalette = () => {
       if (item) runItem(item);
     }
   };
-
-  let runningIndex = -1;
 
   return (
     <>
@@ -348,14 +352,14 @@ export const CommandPalette = () => {
                         {group}
                       </p>
                       {groupItems.map((item) => {
-                        runningIndex += 1;
-                        const isActive = runningIndex === activeIndex;
+                        const itemIndex = indexById.get(item.id) ?? 0;
+                        const isActive = itemIndex === activeIndex;
                         return (
                           <button
                             key={item.id}
                             type="button"
                             onClick={() => runItem(item)}
-                            onMouseEnter={() => setActiveIndex(runningIndex)}
+                            onMouseEnter={() => setActiveIndex(itemIndex)}
                             className={`w-full flex items-center justify-between gap-3 px-5 py-2.5 text-left transition-colors ${
                               isActive ? "bg-white/10" : "hover:bg-white/5"
                             }`}

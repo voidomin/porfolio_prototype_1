@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
+import { notFound } from "next/navigation";
 import { projects } from "@/data/portfolio";
+import { getSiteHost } from "@/lib/site";
 
 export const alt = "Project Case Study — Akash";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return projects.map((project) => ({ slug: project.slug }));
@@ -12,11 +15,13 @@ export function generateStaticParams() {
 export default async function ProjectOGImage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
   const project = projects.find((p) => p.slug === slug);
+  if (!project) notFound();
 
-  const title = project?.title ?? "Engineering Case Study";
-  const description = project?.description ?? "Full-Stack & Data Science case study by Akash.";
-  const category = project?.category ?? "Case Study";
-  const tags = (project?.technologies ?? ["Next.js", "TypeScript"]).slice(0, 5);
+  const title = project.title;
+  const description = project.description;
+  const category = project.category;
+  const tags = project.technologies.slice(0, 5);
+  const host = getSiteHost();
 
   return new ImageResponse(
     <div
@@ -80,9 +85,7 @@ export default async function ProjectOGImage(props: { params: Promise<{ slug: st
             Case Study · {category}
           </span>
         </div>
-        <span style={{ color: "#94a3b8", fontSize: "16px", fontWeight: 500 }}>
-          goldenhourlabs.vercel.app
-        </span>
+        <span style={{ color: "#94a3b8", fontSize: "16px", fontWeight: 500 }}>{host}</span>
       </div>
 
       {/* Main title + summary */}

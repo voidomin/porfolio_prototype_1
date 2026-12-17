@@ -515,8 +515,8 @@ html {
 
 /* ─── Text Selection ─── */
 ::selection {
-  background: rgba(125, 181, 35, 0.25);
-  color: #1d3d1d;
+  background: rgba(240, 180, 41, 0.28);
+  color: inherit;
 }
 
 /* Focus styles */

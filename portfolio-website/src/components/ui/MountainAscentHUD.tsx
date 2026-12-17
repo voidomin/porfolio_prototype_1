@@ -120,8 +120,8 @@ export const MountainAscentHUD = () => {
                       className={cn(
                         "absolute right-full mr-2 px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-wider uppercase whitespace-nowrap shadow-md backdrop-blur-md border",
                         isActive
-                          ? "bg-forest-900/90 text-white border-forest-500/20"
-                          : "bg-white/10 text-white/90 border-white/10"
+                          ? "bg-forest-900/95 text-white border-forest-500/30"
+                          : "bg-night-950/90 text-white/95 border-white/15"
                       )}
                     >
                       <span className="mr-1.5">{item.icon}</span>

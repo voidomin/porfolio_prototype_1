@@ -11,7 +11,7 @@ interface GlassPanelProps {
 
 const TONE_CLASSES: Record<NonNullable<GlassPanelProps["tone"]>, string> = {
   light: "bg-white/60 backdrop-blur-md border border-stone-200/50 shadow-sm",
-  dark: "bg-stone-900/60 backdrop-blur-md border border-stone-850",
+  dark: "bg-stone-900/60 backdrop-blur-md border border-stone-800",
 };
 
 const PADDING_CLASSES: Record<NonNullable<GlassPanelProps["padding"]>, string> = {

@@ -30,7 +30,30 @@ function getClientIp(req: NextRequest): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const contentType = req.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return NextResponse.json({ error: "Unsupported Content-Type." }, { status: 415 });
+    }
+
+    const origin = req.headers.get("origin");
+    if (origin && process.env.NODE_ENV === "production") {
+      try {
+        const originHost = new URL(origin).host;
+        const allowedHost = getSiteHost();
+        if (originHost !== allowedHost && !originHost.startsWith("localhost")) {
+          return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+        }
+      } catch {
+        return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
+      }
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
 
     // Honeypot field: real users never fill this, bots often do.
     // Return 200 silently so automated submitters don't retry or adapt.
@@ -70,8 +93,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(email) || email.includes("..")) {
       return NextResponse.json({ error: "Invalid email address." }, { status: 400 });
     }
 

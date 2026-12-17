@@ -47,7 +47,7 @@ const QUERY = `
 export async function GET() {
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
-    return NextResponse.json({ days: [] });
+    return NextResponse.json({ days: [] }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const controller = new AbortController();
@@ -65,7 +65,7 @@ export async function GET() {
     });
 
     if (!res.ok) {
-      return NextResponse.json({ days: [] });
+      return NextResponse.json({ days: [] }, { headers: { "Cache-Control": "no-store" } });
     }
 
     const json: GitHubGraphQLResponse = await res.json();
@@ -78,7 +78,7 @@ export async function GET() {
 
     return NextResponse.json({ days });
   } catch {
-    return NextResponse.json({ days: [] });
+    return NextResponse.json({ days: [] }, { headers: { "Cache-Control": "no-store" } });
   } finally {
     clearTimeout(timeout);
   }

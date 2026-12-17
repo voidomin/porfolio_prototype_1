@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
+import { notFound } from "next/navigation";
 import { blogPosts } from "@/data/portfolio";
+import { getSiteHost } from "@/lib/site";
 
 export const alt = "Article — Akash";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return blogPosts.map((post) => ({ slug: post.slug }));
@@ -12,12 +15,14 @@ export function generateStaticParams() {
 export default async function BlogOGImage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
   const post = blogPosts.find((p) => p.slug === slug);
+  if (!post) notFound();
 
-  const title = post?.title ?? "Field Notes & Engineering Writing";
-  const excerpt = post?.excerpt ?? "Notes on systems, data science, and craft by Akash.";
-  const category = post?.category ?? "Writing";
-  const readTime = post?.readingTime ? `${post.readingTime} min read` : "Article";
-  const tags = (post?.tags ?? []).slice(0, 4);
+  const title = post.title;
+  const excerpt = post.excerpt;
+  const category = post.category;
+  const readTime = `${post.readingTime} min read`;
+  const tags = post.tags.slice(0, 4);
+  const host = getSiteHost();
 
   return new ImageResponse(
     <div
@@ -81,9 +86,7 @@ export default async function BlogOGImage(props: { params: Promise<{ slug: strin
             {category} · {readTime}
           </span>
         </div>
-        <span style={{ color: "#94a3b8", fontSize: "16px", fontWeight: 500 }}>
-          goldenhourlabs.vercel.app
-        </span>
+        <span style={{ color: "#94a3b8", fontSize: "16px", fontWeight: 500 }}>{host}</span>
       </div>
 
       {/* Main title + excerpt */}

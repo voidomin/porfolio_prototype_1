@@ -21,7 +21,7 @@ export async function GET() {
 
   const items = sorted
     .map((post) => {
-      const url = `${SITE_URL}/blog/${post.slug}`;
+      const url = escapeXml(`${SITE_URL}/blog/${encodeURIComponent(post.slug)}`);
       return `    <item>
       <title>${escapeXml(post.title)}</title>
       <link>${url}</link>
@@ -33,16 +33,17 @@ export async function GET() {
     .join("\n");
 
   const lastBuildDate = (sorted[0] ? new Date(sorted[0].publishedAt) : new Date()).toUTCString();
+  const safeSiteUrl = escapeXml(SITE_URL);
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Field Notes | Akash</title>
-    <link>${SITE_URL}/blog</link>
+    <link>${safeSiteUrl}/blog</link>
     <description>Notes and essays on engineering, data, and building things.</description>
     <language>en-us</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
-    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${safeSiteUrl}/feed.xml" rel="self" type="application/rss+xml" />
 ${items}
   </channel>
 </rss>

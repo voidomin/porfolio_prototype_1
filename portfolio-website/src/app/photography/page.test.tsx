@@ -229,6 +229,13 @@ describe("PhotographyGalleryPage", () => {
       const dialog = screen.getByRole("dialog");
       expect(dialog).toBeInTheDocument();
 
+      // Test Copy technical specs functionality on the EXIF-equipped first image
+      const copyBtn = screen.getByLabelText("Copy camera details");
+      await act(async () => {
+        fireEvent.click(copyBtn);
+      });
+      expect(navigator.clipboard.writeText).toHaveBeenCalled();
+
       // Test navigation to Next photo
       const nextBtn = screen.getByLabelText("Next photo");
       fireEvent.click(nextBtn);
@@ -236,13 +243,6 @@ describe("PhotographyGalleryPage", () => {
       // Verify next photo's title heading (inside the modal) is loaded
       const modalHeading = within(dialog).getByRole("heading", { level: 3 });
       expect(modalHeading).toBeInTheDocument();
-
-      // Test Copy technical specs functionality
-      const copyBtn = screen.getByLabelText("Copy camera details");
-      await act(async () => {
-        fireEvent.click(copyBtn);
-      });
-      expect(navigator.clipboard.writeText).toHaveBeenCalled();
 
       // Test closing the lightbox
       const closeBtn = screen.getByLabelText("Close dialog");

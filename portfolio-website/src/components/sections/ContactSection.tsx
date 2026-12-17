@@ -56,6 +56,8 @@ function generateFireflies(count: number) {
     delay: Math.random() * 6,
     duration: 4 + Math.random() * 4,
     size: 2 + Math.random() * 3,
+    driftX: 20 - Math.random() * 40,
+    driftY: -30 - Math.random() * 20,
   }));
 }
 
@@ -325,9 +327,7 @@ export const ContactSection = () => {
       // Clipboard API unavailable — the mailto link next to it still works.
     }
   };
-  const [fireflies, setFireflies] = useState<
-    { id: number; x: number; y: number; delay: number; duration: number; size: number }[]
-  >([]);
+  const [fireflies, setFireflies] = useState<ReturnType<typeof generateFireflies>>([]);
   const [mounted, setMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -503,8 +503,8 @@ export const ContactSection = () => {
                   : `0 0 ${ff.size * 3}px ${ff.size}px rgba(240,180,41,0.4)`,
               }}
               animate={{
-                x: [0, 20 - Math.random() * 40, 0],
-                y: [0, -30 - Math.random() * 20, 0],
+                x: [0, ff.driftX, 0],
+                y: [0, ff.driftY, 0],
                 opacity: [0, 0.8, 0.4, 0.9, 0],
               }}
               transition={{
@@ -647,10 +647,12 @@ export const ContactSection = () => {
               </p>
 
               {/* Animated Campfire Vector */}
-              <motion.div
+              <motion.button
+                type="button"
                 id="campfire-vector"
                 onClick={handleCampfireStoke}
-                className="cursor-pointer relative flex items-center justify-center w-36 h-36 bg-black/25 border border-white/5 hover:border-dawn-500/20 rounded-full shadow-inner transition-all duration-300"
+                aria-label="Stoke the digital campfire"
+                className="cursor-pointer relative flex items-center justify-center w-36 h-36 bg-black/25 border border-white/5 hover:border-dawn-500/20 rounded-full shadow-inner transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dawn-400"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 title="Click logs to stoke the fire!"
@@ -776,7 +778,7 @@ export const ContactSection = () => {
                     </radialGradient>
                   </defs>
                 </svg>
-              </motion.div>
+              </motion.button>
 
               {/* Campfire Blessing — particles skip entirely under reduced
                   motion (matching the ambient fireflies' own gate), but the

@@ -252,21 +252,27 @@ const SkillCategoryCard = ({
   const [gustRotate, setGustRotate] = useState(0);
 
   useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const handleGust = (e: Event) => {
       const { vx } = (e as CustomEvent).detail;
       const delayMs = index * 70;
-      setTimeout(() => {
-        const tilt = vx > 0 ? 5.5 : -5.5;
-        setGustRotate(tilt);
+      timers.push(
+        setTimeout(() => {
+          const tilt = vx > 0 ? 5.5 : -5.5;
+          setGustRotate(tilt);
 
-        setTimeout(() => setGustRotate(vx > 0 ? -2.5 : 2.5), 200);
-        setTimeout(() => setGustRotate(vx > 0 ? 1 : -1), 400);
-        setTimeout(() => setGustRotate(0), 600);
-      }, delayMs);
+          timers.push(setTimeout(() => setGustRotate(vx > 0 ? -2.5 : 2.5), 200));
+          timers.push(setTimeout(() => setGustRotate(vx > 0 ? 1 : -1), 400));
+          timers.push(setTimeout(() => setGustRotate(0), 600));
+        }, delayMs)
+      );
     };
 
     globalThis.addEventListener("nature-wind-gust", handleGust);
-    return () => globalThis.removeEventListener("nature-wind-gust", handleGust);
+    return () => {
+      globalThis.removeEventListener("nature-wind-gust", handleGust);
+      timers.forEach(clearTimeout);
+    };
   }, [index]);
 
   return (
@@ -317,20 +323,26 @@ const StatCard = ({
   const [gustRotate, setGustRotate] = useState(0);
 
   useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const handleGust = (e: Event) => {
       const { vx } = (e as CustomEvent).detail;
       const delayMs = 250 + index * 50;
-      setTimeout(() => {
-        const tilt = vx > 0 ? 4 : -4;
-        setGustRotate(tilt);
+      timers.push(
+        setTimeout(() => {
+          const tilt = vx > 0 ? 4 : -4;
+          setGustRotate(tilt);
 
-        setTimeout(() => setGustRotate(vx > 0 ? -1.8 : 1.8), 200);
-        setTimeout(() => setGustRotate(0), 400);
-      }, delayMs);
+          timers.push(setTimeout(() => setGustRotate(vx > 0 ? -1.8 : 1.8), 200));
+          timers.push(setTimeout(() => setGustRotate(0), 400));
+        }, delayMs)
+      );
     };
 
     globalThis.addEventListener("nature-wind-gust", handleGust);
-    return () => globalThis.removeEventListener("nature-wind-gust", handleGust);
+    return () => {
+      globalThis.removeEventListener("nature-wind-gust", handleGust);
+      timers.forEach(clearTimeout);
+    };
   }, [index]);
 
   return (
@@ -419,7 +431,7 @@ export const SkillsSection = () => {
           <p className="text-meadow-900 font-semibold text-sm tracking-[0.3em] uppercase mb-3 drop-shadow-[0_1px_6px_rgba(255,255,255,0.7)]">
             Chapter Three
           </p>
-          <h2 className="text-4xl md:text-5xl font-bold text-meadow-950 text-forest-950 mb-4 drop-shadow-[0_1px_10px_rgba(255,255,255,0.75)]">
+          <h2 className="text-4xl md:text-5xl font-bold text-forest-950 mb-4 drop-shadow-[0_1px_10px_rgba(255,255,255,0.75)]">
             The <span className="text-forest-800">Meadow</span>
           </h2>
           <p className="text-forest-950/85 font-medium max-w-xl mx-auto drop-shadow-[0_1px_6px_rgba(255,255,255,0.65)]">

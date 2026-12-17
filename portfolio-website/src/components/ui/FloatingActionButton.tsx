@@ -40,6 +40,15 @@ export const FloatingActionButton = () => {
     return () => window.removeEventListener("scroll", handler);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   const scrollToTop = () => {
     scrollTo(0);
     setIsOpen(false);
@@ -52,13 +61,13 @@ export const FloatingActionButton = () => {
 
   const openGithub = () => {
     const github = socialLinks.find((item) => item.icon === "github");
-    if (github) window.open(github.url, "_blank");
+    if (github) window.open(github.url, "_blank", "noopener,noreferrer");
     setIsOpen(false);
   };
 
   const openLinkedIn = () => {
     const linkedin = socialLinks.find((item) => item.icon === "linkedin");
-    if (linkedin) window.open(linkedin.url, "_blank");
+    if (linkedin) window.open(linkedin.url, "_blank", "noopener,noreferrer");
     setIsOpen(false);
   };
 

@@ -230,6 +230,8 @@ export function PhotoStoryMap({ photos, onSelectPhoto }: PhotoStoryMapProps) {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isFullscreen) {
+        // Don't exit fullscreen atlas if a higher-level lightbox dialog is open
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
         setIsFullscreen(false);
       }
     };
@@ -470,9 +472,9 @@ export function PhotoStoryMap({ photos, onSelectPhoto }: PhotoStoryMapProps) {
                 setSelectedClusterIdx(null);
                 fitAllClusters();
               }}
-              className="px-3 py-1.5 rounded-lg bg-stone-900/80 border border-white/10 hover:border-dawn-400/50 text-[11px] font-semibold uppercase tracking-wider text-stone-200 hover:text-white transition inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-stone-900/80 border border-white/10 hover:border-dawn-400/50 text-[11px] font-semibold uppercase tracking-wider text-stone-200 hover:text-white transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
-              <Crosshair className="w-3.5 h-3.5 text-dawn-400" />
+              <Crosshair className="w-3.5 h-3.5 text-dawn-400 shrink-0" />
               Reset View
             </button>
             <button
@@ -549,7 +551,7 @@ export function PhotoStoryMap({ photos, onSelectPhoto }: PhotoStoryMapProps) {
           {activeCluster && activePhoto && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute inset-x-3 bottom-14 top-auto max-h-[64%] sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-14 sm:max-h-none z-20 sm:w-[370px] rounded-2xl border border-white/15 bg-stone-950/92 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden"
+              className="absolute inset-x-3 bottom-3 sm:bottom-14 top-auto max-h-[68%] sm:inset-x-auto sm:top-4 sm:right-4 sm:max-h-none z-20 sm:w-[370px] rounded-2xl border border-white/15 bg-stone-950/[0.94] backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden"
             >
               {/* Card Header */}
               <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10">
@@ -656,7 +658,8 @@ export function PhotoStoryMap({ photos, onSelectPhoto }: PhotoStoryMapProps) {
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2.5 border-t border-white/10 text-[10px] font-mono text-stone-400">
                   <span>
-                    {activeCluster.lat.toFixed(2)}°N, {activeCluster.lng.toFixed(2)}°E
+                    {Math.abs(activeCluster.lat).toFixed(2)}°{activeCluster.lat >= 0 ? "N" : "S"},{" "}
+                    {Math.abs(activeCluster.lng).toFixed(2)}°{activeCluster.lng >= 0 ? "E" : "W"}
                   </span>
                   {activePhoto.exif?.camera && (
                     <span className="inline-flex items-center gap-1">
@@ -682,7 +685,11 @@ export function PhotoStoryMap({ photos, onSelectPhoto }: PhotoStoryMapProps) {
           )}
 
           {/* Bottom Bar: Quick Location Pills + Mood Legend + Hint */}
-          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
+          <div
+            className={`pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex-wrap items-center justify-between gap-2 ${
+              activeCluster ? "hidden sm:flex" : "flex"
+            }`}
+          >
             <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
               {clusters.map((cluster, idx) => {
                 const mood = getCategoryMood(cluster.photos[0]?.category);

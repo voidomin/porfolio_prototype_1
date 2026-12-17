@@ -80,24 +80,8 @@ const OptimizedImage = ({
       <div className="relative w-full h-full min-h-[140px] overflow-hidden flex flex-col items-center justify-center gap-2 bg-stone-900 text-stone-500">
         <ImageOff className="w-6 h-6" />
         <span className="text-[9px] uppercase tracking-wider font-semibold">Image unavailable</span>
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={(e) => {
-            e.stopPropagation();
-            setHasError(false);
-            setRetryCount((c) => c + 1);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.stopPropagation();
-              setHasError(false);
-              setRetryCount((c) => c + 1);
-            }
-          }}
-          className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 text-[9px] font-semibold uppercase tracking-wider transition cursor-pointer"
-        >
-          Retry
+        <span className="px-2.5 py-1 rounded-full bg-white/10 text-stone-200 text-[9px] font-semibold uppercase tracking-wider">
+          Tap card to retry
         </span>
       </div>
     );
@@ -186,7 +170,7 @@ const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridPr
               </div>
 
               <div className="mt-3 px-1 text-center max-w-full select-none">
-                <h3 className="text-stone-855 font-semibold tracking-wide text-xs sm:text-sm font-sans truncate">
+                <h3 className="text-stone-800 font-semibold tracking-wide text-xs sm:text-sm font-sans truncate">
                   {photo.title || "Untitled"}
                 </h3>
                 {photo.exif?.camera && (
@@ -228,7 +212,7 @@ const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridPr
                 className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
               />
 
-              <div className="absolute inset-0 bg-stone-950/12 backdrop-blur-[4px] opacity-0 transition-opacity duration-150 md:group-hover:opacity-100" />
+              <div className="absolute inset-0 bg-stone-950/[0.12] backdrop-blur-[4px] opacity-0 transition-opacity duration-150 md:group-hover:opacity-100" />
 
               <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3 opacity-0 transition-opacity duration-150 md:group-hover:opacity-100 select-none">
                 <div className="rounded-none border border-white/10 bg-stone-950/55 px-3 py-2 backdrop-blur-md">
@@ -536,8 +520,10 @@ export default function PhotographyGalleryPage() {
     if (!el || viewMode !== "filmstrip") return;
 
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      el.scrollLeft += e.deltaY * 1.2;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY * 1.2;
+      }
     };
 
     const onScroll = () => {
@@ -566,50 +552,44 @@ export default function PhotographyGalleryPage() {
     });
   };
 
-  // Loupe Mouse Tracking
+  useEffect(() => {
+    setShowLoupe(false);
+  }, [selectedPhoto?.id]);
+
+  // Loupe Mouse Tracking (reads actual rendered <img> rect for exact alignment)
   const handleLoupeMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const container = imageContainerRef.current;
-    if (!container || !selectedPhoto) return;
+    if (!container || !selectedPhoto || failedImages.has(selectedPhoto.id)) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) return;
 
-    const { left, top, width, height } = container.getBoundingClientRect();
-    const x = e.clientX - left;
-    const y = e.clientY - top;
-
-    if (x < 0 || y < 0 || x > width || y > height) {
+    const imgEl = container.querySelector("img");
+    if (!imgEl) {
       setShowLoupe(false);
       return;
     }
 
-    const imgWidth = selectedPhoto.width || 1920;
-    const imgHeight = selectedPhoto.height || 1280;
-    const imageRatio = imgWidth / imgHeight;
-    const containerRatio = width / height;
-
-    let renderedWidth: number;
-    let renderedHeight: number;
-    if (containerRatio > imageRatio) {
-      renderedHeight = height;
-      renderedWidth = height * imageRatio;
-    } else {
-      renderedWidth = width;
-      renderedHeight = width / imageRatio;
-    }
-
-    const xOffset = (width - renderedWidth) / 2;
-    const yOffset = (height - renderedHeight) / 2;
-
-    if (x < xOffset || x > xOffset + renderedWidth || y < yOffset || y > yOffset + renderedHeight) {
+    const containerRect = container.getBoundingClientRect();
+    const imgRect = imgEl.getBoundingClientRect();
+    if (imgRect.width <= 0 || imgRect.height <= 0) {
       setShowLoupe(false);
       return;
     }
 
-    const rx = ((x - xOffset) / renderedWidth) * 100;
-    const ry = ((y - yOffset) / renderedHeight) * 100;
+    const xInImg = e.clientX - imgRect.left;
+    const yInImg = e.clientY - imgRect.top;
+
+    if (xInImg < 0 || yInImg < 0 || xInImg > imgRect.width || yInImg > imgRect.height) {
+      setShowLoupe(false);
+      return;
+    }
+
+    const rx = (xInImg / imgRect.width) * 100;
+    const ry = (yInImg / imgRect.height) * 100;
 
     setShowLoupe(true);
-    setLoupePos({ x, y });
+    setLoupePos({ x: e.clientX - containerRect.left, y: e.clientY - containerRect.top });
     setZoomPos({ x: rx, y: ry });
-    setZoomBgSize(`${renderedWidth * 2.5}px auto`);
+    setZoomBgSize(`${imgRect.width * 2.5}px ${imgRect.height * 2.5}px`);
   };
 
   const renderGalleryContent = () => {
@@ -646,7 +626,7 @@ export default function PhotographyGalleryPage() {
             <button
               type="button"
               onClick={() => scrollFilmstrip("left")}
-              className="absolute left-6 md:left-8 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-stone-950/80 border border-stone-850 text-stone-400 hover:text-white hover:border-dawn-500/50 hover:bg-stone-900 shadow-2xl backdrop-blur-md transition-all duration-300 opacity-0 group-hover/filmstrip:opacity-100 hidden md:flex items-center justify-center cursor-pointer hover:scale-105"
+              className="absolute left-6 md:left-8 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-stone-950/80 border border-stone-800 text-stone-400 hover:text-white hover:border-dawn-500/50 hover:bg-stone-900 shadow-2xl backdrop-blur-md transition-all duration-300 opacity-0 group-hover/filmstrip:opacity-100 hidden md:flex items-center justify-center cursor-pointer hover:scale-105"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-6 h-6" />
@@ -656,7 +636,7 @@ export default function PhotographyGalleryPage() {
             <button
               type="button"
               onClick={() => scrollFilmstrip("right")}
-              className="absolute right-6 md:right-8 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-stone-950/80 border border-stone-850 text-stone-400 hover:text-white hover:border-dawn-500/50 hover:bg-stone-900 shadow-2xl backdrop-blur-md transition-all duration-300 opacity-0 group-hover/filmstrip:opacity-100 hidden md:flex items-center justify-center cursor-pointer hover:scale-105"
+              className="absolute right-6 md:right-8 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-stone-950/80 border border-stone-800 text-stone-400 hover:text-white hover:border-dawn-500/50 hover:bg-stone-900 shadow-2xl backdrop-blur-md transition-all duration-300 opacity-0 group-hover/filmstrip:opacity-100 hidden md:flex items-center justify-center cursor-pointer hover:scale-105"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-6 h-6" />
@@ -715,7 +695,7 @@ export default function PhotographyGalleryPage() {
                     )}
 
                     {/* Overlay details showing EXIF metadata on hover */}
-                    <div className="absolute inset-0 bg-stone-950/85 opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-5 text-stone-350 select-none whitespace-normal z-10">
+                    <div className="absolute inset-0 bg-stone-950/85 opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-5 text-stone-300 select-none whitespace-normal z-10">
                       <div>
                         <span className="text-[9px] uppercase tracking-[0.2em] text-dawn-400 font-bold block mb-1">
                           {photo.category || "Exhibitions"}
@@ -730,7 +710,7 @@ export default function PhotographyGalleryPage() {
                         )}
                       </div>
 
-                      <div className="space-y-2 border-t border-stone-850 pt-3">
+                      <div className="space-y-2 border-t border-stone-800 pt-3">
                         {photo.exif?.camera && (
                           <p className="text-[10px] font-mono text-stone-300 truncate flex items-center gap-2">
                             <Camera className="w-3.5 h-3.5 text-dawn-500 shrink-0" />
@@ -834,14 +814,14 @@ export default function PhotographyGalleryPage() {
       <div ref={containerRef} className="relative z-10 w-full mx-auto flex flex-col min-h-full">
         {/* Control Dimming Wrapper */}
         <div
-          className={`transition-opacity duration-750 ${isCinemaMode ? "opacity-5 pointer-events-none" : "opacity-100"}`}
+          className={`transition-opacity duration-700 ${isCinemaMode ? "opacity-5 pointer-events-none" : "opacity-100"}`}
         >
           {/* Header navigation */}
           <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-stone-900 pb-4 sm:pb-8 mb-6 sm:mb-12 px-4 sm:px-6 md:px-8">
             <div className="flex items-center gap-4">
               <Link
                 href="/#photography"
-                className="group p-3 rounded-xl bg-stone-900 border border-stone-850 hover:bg-stone-800 transition text-stone-400 hover:text-white flex items-center justify-center"
+                className="group p-3 rounded-xl bg-stone-900 border border-stone-800 hover:bg-stone-800 transition text-stone-400 hover:text-white flex items-center justify-center"
               >
                 <ArrowLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" />
               </Link>
@@ -862,7 +842,7 @@ export default function PhotographyGalleryPage() {
 
           {/* Categories navigation filter */}
           <div className="flex justify-center mb-6">
-            <div className="inline-flex flex-wrap gap-1 p-1.5 rounded-2xl bg-stone-900/40 backdrop-blur-md border border-stone-850 shadow-inner max-w-full justify-center">
+            <div className="inline-flex flex-wrap gap-1 p-1.5 rounded-2xl bg-stone-900/40 backdrop-blur-md border border-stone-800 shadow-inner max-w-full justify-center">
               {categories.map((cat) => {
                 const isActive = activeCategory === cat.id;
                 return (
@@ -890,14 +870,14 @@ export default function PhotographyGalleryPage() {
                 placeholder="Search by title, location, camera body..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-stone-950/80 border border-stone-850 rounded-xl px-4 py-2.5 text-xs text-stone-300 placeholder-stone-655 focus:outline-none focus:border-dawn-500/60 transition"
+                className="w-full bg-stone-950/80 border border-stone-800 rounded-xl px-4 py-2.5 text-xs text-stone-300 placeholder-stone-500 focus:outline-none focus:border-dawn-500/60 transition"
               />
             </div>
             <div>
               <select
                 value={filterCamera}
                 onChange={(e) => setFilterCamera(e.target.value)}
-                className="w-full bg-stone-950/80 border border-stone-850 rounded-xl px-4 py-2.5 text-xs text-stone-300 focus:outline-none focus:border-dawn-500/60 transition cursor-pointer"
+                className="w-full bg-stone-950/80 border border-stone-800 rounded-xl px-4 py-2.5 text-xs text-stone-300 focus:outline-none focus:border-dawn-500/60 transition cursor-pointer"
               >
                 <option value="all">All Cameras</option>
                 {cameraOptions.map((cam) => (
@@ -911,7 +891,7 @@ export default function PhotographyGalleryPage() {
               <select
                 value={filterLocation}
                 onChange={(e) => setFilterLocation(e.target.value)}
-                className="w-full bg-stone-950/80 border border-stone-850 rounded-xl px-4 py-2.5 text-xs text-stone-300 focus:outline-none focus:border-dawn-500/60 transition cursor-pointer"
+                className="w-full bg-stone-950/80 border border-stone-800 rounded-xl px-4 py-2.5 text-xs text-stone-300 focus:outline-none focus:border-dawn-500/60 transition cursor-pointer"
               >
                 <option value="all">All Locations</option>
                 {locationOptions.map((loc) => (
@@ -924,35 +904,35 @@ export default function PhotographyGalleryPage() {
           </div>
 
           {/* View Mode & Cinema Controller */}
-          <div className="flex flex-wrap justify-between items-center gap-y-3 mb-6 sm:mb-10 px-4 sm:px-6 md:px-8 w-full">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 border-r border-white/5 pr-4 mr-2">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-6 sm:mb-10 px-4 sm:px-6 md:px-8 w-full">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 sm:border-r sm:border-white/5 sm:pr-4 sm:mr-2">
                 <button
                   onClick={() => setViewMode("grid")}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+                  className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
                     viewMode === "grid"
                       ? "bg-white text-stone-950 shadow-md font-bold"
-                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-850"
+                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-800"
                   }`}
                 >
                   Grid View
                 </button>
                 <button
                   onClick={() => setViewMode("filmstrip")}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+                  className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
                     viewMode === "filmstrip"
                       ? "bg-white text-stone-950 shadow-md font-bold"
-                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-850"
+                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-800"
                   }`}
                 >
                   Cinematic Filmstrip
                 </button>
                 <button
                   onClick={() => setViewMode("map")}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition inline-flex items-center gap-1.5 ${
+                  className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition inline-flex items-center gap-1.5 ${
                     viewMode === "map"
                       ? "bg-white text-stone-950 shadow-md font-bold"
-                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-850"
+                      : "text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-800"
                   }`}
                 >
                   <MapPin className="w-3.5 h-3.5" />
@@ -989,7 +969,7 @@ export default function PhotographyGalleryPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={startSlideshow}
-                className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider text-dawn-400 hover:text-dawn-200 bg-stone-900/30 border border-stone-850 hover:border-dawn-500/30 transition flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider text-dawn-400 hover:text-dawn-200 bg-stone-900/30 border border-stone-800 hover:border-dawn-500/30 transition flex items-center gap-2 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 Play Slideshow
@@ -997,7 +977,7 @@ export default function PhotographyGalleryPage() {
 
               <button
                 onClick={() => setIsCinemaMode(true)}
-                className="hidden sm:flex px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-850 transition items-center gap-2 cursor-pointer"
+                className="hidden sm:flex px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider text-stone-400 hover:text-stone-200 bg-stone-900/30 border border-stone-800 transition items-center gap-2 cursor-pointer"
               >
                 <Tv className="w-3.5 h-3.5" />
                 Lights Out
@@ -1017,12 +997,9 @@ export default function PhotographyGalleryPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
             ref={lightboxRef}
             tabIndex={-1}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-0 sm:p-4 md:p-8 bg-stone-950/98 backdrop-blur-xl focus:outline-none"
+            className="fixed inset-0 z-[200] flex items-center justify-center p-0 sm:p-4 md:p-8 bg-stone-950/[0.98] backdrop-blur-xl focus:outline-none"
             role="dialog"
             aria-modal="true"
             aria-label={`${selectedPhoto.title || "Photo"} — full view`}
@@ -1081,6 +1058,9 @@ export default function PhotographyGalleryPage() {
                 ref={imageContainerRef}
                 onMouseLeave={() => setShowLoupe(false)}
                 onMouseMove={handleLoupeMouseMove}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+                onTouchEnd={handleTouchEnd}
                 className="h-[42vh] lg:h-auto lg:flex-1 relative bg-stone-950 flex items-center justify-center overflow-hidden cursor-crosshair"
                 role="img"
                 aria-label="Magnifiable photo preview"
@@ -1089,7 +1069,7 @@ export default function PhotographyGalleryPage() {
                 <div
                   className="absolute inset-0 scale-110 blur-2xl opacity-30 pointer-events-none"
                   style={{
-                    backgroundImage: `url(${selectedPhoto.blurDataURL || `/_next/image?url=${encodeURIComponent(selectedPhoto.src)}&w=640&q=50`})`,
+                    backgroundImage: `url(${selectedPhoto.blurDataURL || `/_next/image?url=${encodeURIComponent(selectedPhoto.src)}&w=640&q=75`})`,
                     backgroundSize: "cover",
                     backgroundPosition: "center",
                   }}
@@ -1192,7 +1172,7 @@ export default function PhotographyGalleryPage() {
                               className={`px-2.5 py-1 rounded-md text-[9px] font-mono tracking-wider transition ${
                                 isSel
                                   ? "bg-white/15 text-white font-bold"
-                                  : "text-stone-400 hover:text-stone-250"
+                                  : "text-stone-400 hover:text-stone-200"
                               }`}
                             >
                               {secs}s
@@ -1220,106 +1200,115 @@ export default function PhotographyGalleryPage() {
 
                   <hr className="border-white/5" />
 
-                  {/* Camera Settings / EXIF Panels */}
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 font-bold">
-                        Technical Profile (EXIF)
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleCopySettings}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-stone-400 hover:text-white transition-all text-[9px] uppercase font-bold"
-                        aria-label="Copy camera details"
-                      >
-                        {copiedSettings ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-400 font-bold" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            <span>Copy Specs</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                  {/* Camera Settings / EXIF Panels (only when camera/exposure metadata exists) */}
+                  {Boolean(
+                    selectedPhoto.exif?.camera ||
+                    selectedPhoto.exif?.lens ||
+                    selectedPhoto.exif?.focalLength ||
+                    selectedPhoto.exif?.aperture ||
+                    selectedPhoto.exif?.shutterSpeed ||
+                    selectedPhoto.exif?.iso
+                  ) && (
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 font-bold">
+                          Technical Profile (EXIF)
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleCopySettings}
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-stone-400 hover:text-white transition-all text-[9px] uppercase font-bold"
+                          aria-label="Copy camera details"
+                        >
+                          {copiedSettings ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-400 font-bold" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copy Specs</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
 
-                    <div className="grid grid-cols-1 gap-4 text-xs font-mono">
-                      {/* Camera Body */}
-                      {selectedPhoto.exif?.camera && (
-                        <div className="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
-                          <Camera className="w-4 h-4 text-dawn-400 shrink-0" />
-                          <div>
-                            <span className="block text-stone-500 text-[9px] uppercase tracking-wider">
-                              Camera Body
-                            </span>
-                            <span className="text-white font-semibold">
-                              {selectedPhoto.exif.camera}
-                            </span>
+                      <div className="grid grid-cols-1 gap-4 text-xs font-mono">
+                        {/* Camera Body */}
+                        {selectedPhoto.exif?.camera && (
+                          <div className="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                            <Camera className="w-4 h-4 text-dawn-400 shrink-0" />
+                            <div>
+                              <span className="block text-stone-500 text-[9px] uppercase tracking-wider">
+                                Camera Body
+                              </span>
+                              <span className="text-white font-semibold">
+                                {selectedPhoto.exif.camera}
+                              </span>
+                            </div>
                           </div>
+                        )}
+
+                        {/* Lens */}
+                        {selectedPhoto.exif?.lens && (
+                          <div className="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                            <Aperture className="w-4 h-4 text-dawn-400 shrink-0" />
+                            <div>
+                              <span className="block text-stone-500 text-[9px] uppercase tracking-wider">
+                                Optics / Lens
+                              </span>
+                              <span className="text-white font-semibold">
+                                {selectedPhoto.exif.lens}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Exposures parameters */}
+                        <div className="grid grid-cols-2 gap-3">
+                          {selectedPhoto.exif?.focalLength && (
+                            <div className="bg-white/5 p-3 rounded-lg border border-white/5">
+                              <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
+                                Focal
+                              </span>
+                              <span className="text-white font-bold">
+                                {selectedPhoto.exif.focalLength}
+                              </span>
+                            </div>
+                          )}
+                          {selectedPhoto.exif?.aperture && (
+                            <div className="bg-white/5 p-3 rounded-lg border border-white/5">
+                              <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
+                                Aperture
+                              </span>
+                              <span className="text-white font-bold">
+                                {selectedPhoto.exif.aperture}
+                              </span>
+                            </div>
+                          )}
+                          {selectedPhoto.exif?.shutterSpeed && (
+                            <div className="bg-white/5 p-3 rounded-lg border border-white/5">
+                              <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
+                                Shutter
+                              </span>
+                              <span className="text-white font-bold">
+                                {selectedPhoto.exif.shutterSpeed}
+                              </span>
+                            </div>
+                          )}
+                          {selectedPhoto.exif?.iso && (
+                            <div className="bg-white/5 p-3 rounded-lg border border-white/5">
+                              <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
+                                ISO Speed
+                              </span>
+                              <span className="text-white font-bold">{selectedPhoto.exif.iso}</span>
+                            </div>
+                          )}
                         </div>
-                      )}
-
-                      {/* Lens */}
-                      {selectedPhoto.exif?.lens && (
-                        <div className="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
-                          <Aperture className="w-4 h-4 text-dawn-400 shrink-0" />
-                          <div>
-                            <span className="block text-stone-500 text-[9px] uppercase tracking-wider">
-                              Optics / Lens
-                            </span>
-                            <span className="text-white font-semibold">
-                              {selectedPhoto.exif.lens}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Exposures parameters */}
-                      <div className="grid grid-cols-2 gap-3">
-                        {selectedPhoto.exif?.focalLength && (
-                          <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                            <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
-                              Focal
-                            </span>
-                            <span className="text-white font-bold">
-                              {selectedPhoto.exif.focalLength}
-                            </span>
-                          </div>
-                        )}
-                        {selectedPhoto.exif?.aperture && (
-                          <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                            <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
-                              Aperture
-                            </span>
-                            <span className="text-white font-bold">
-                              {selectedPhoto.exif.aperture}
-                            </span>
-                          </div>
-                        )}
-                        {selectedPhoto.exif?.shutterSpeed && (
-                          <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                            <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
-                              Shutter
-                            </span>
-                            <span className="text-white font-bold">
-                              {selectedPhoto.exif.shutterSpeed}
-                            </span>
-                          </div>
-                        )}
-                        {selectedPhoto.exif?.iso && (
-                          <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                            <span className="block text-stone-500 text-[9px] uppercase tracking-wider mb-0.5">
-                              ISO Speed
-                            </span>
-                            <span className="text-white font-bold">{selectedPhoto.exif.iso}</span>
-                          </div>
-                        )}
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Footnotes: Location and Date */}

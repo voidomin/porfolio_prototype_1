@@ -73,7 +73,7 @@ export const AboutSection = () => {
         <TreePine className="w-20 h-20 text-forest-300" />
       </motion.div>
       <motion.div
-        className="absolute right-8 top-40 opacity-8 pointer-events-none"
+        className="absolute right-8 top-40 opacity-[0.08] pointer-events-none"
         style={{ y: farTreeY }}
       >
         <TreePine className="w-16 h-16 text-forest-300" />

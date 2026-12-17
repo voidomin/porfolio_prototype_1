@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Dna, RotateCcw } from "lucide-react";
 import { GlassPanel } from "@/components/ui/GlassPanel";
 import { cn } from "@/lib/utils";
+import { useSafeReducedMotion } from "@/hooks/useSafeReducedMotion";
 
 type RenderStyle = "superposed" | "cartoon" | "backbone";
 
@@ -31,9 +32,15 @@ interface ProteinMeshProps {
   styleMode: RenderStyle;
   dragRotationRef: React.MutableRefObject<{ x: number; y: number }>;
   isDraggingRef: React.MutableRefObject<boolean>;
+  prefersReducedMotion: boolean;
 }
 
-const ProteinModel = ({ styleMode, dragRotationRef, isDraggingRef }: ProteinMeshProps) => {
+const ProteinModel = ({
+  styleMode,
+  dragRotationRef,
+  isDraggingRef,
+  prefersReducedMotion,
+}: ProteinMeshProps) => {
   const groupRef = useRef<THREE.Group>(null);
 
   const { chainAGeo, chainBGeo, residuesA, residuesB } = useMemo(() => {
@@ -50,9 +57,16 @@ const ProteinModel = ({ styleMode, dragRotationRef, isDraggingRef }: ProteinMesh
     return { chainAGeo: geoA, chainBGeo: geoB, residuesA: resA, residuesB: resB };
   }, [styleMode]);
 
+  useEffect(() => {
+    return () => {
+      chainAGeo.dispose();
+      chainBGeo.dispose();
+    };
+  }, [chainAGeo, chainBGeo]);
+
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    if (!isDraggingRef.current) {
+    if (!isDraggingRef.current && !prefersReducedMotion) {
       dragRotationRef.current.y += Math.min(delta, 0.05) * 0.35;
     }
     groupRef.current.rotation.y += (dragRotationRef.current.y - groupRef.current.rotation.y) * 0.12;
@@ -116,6 +130,7 @@ const ProteinModel = ({ styleMode, dragRotationRef, isDraggingRef }: ProteinMesh
 };
 
 export default function ProteinRibbonPreview() {
+  const prefersReducedMotion = useSafeReducedMotion();
   const [styleMode, setStyleMode] = useState<RenderStyle>("superposed");
   const dragRotationRef = useRef({ x: 0.2, y: 0.4 });
   const isDraggingRef = useRef(false);
@@ -207,6 +222,7 @@ export default function ProteinRibbonPreview() {
             styleMode={styleMode}
             dragRotationRef={dragRotationRef}
             isDraggingRef={isDraggingRef}
+            prefersReducedMotion={prefersReducedMotion}
           />
         </Canvas>
 

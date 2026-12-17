@@ -97,7 +97,7 @@ export default function OverviewPage() {
           </h2>
           <div className="space-y-5">
             {experienceTimeline.map((item) => (
-              <div key={item.id}>
+              <div key={item.id} className="break-inside-avoid print:break-inside-avoid">
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-semibold text-stone-900">{item.title}</h3>
                   <span className="text-xs text-stone-400 whitespace-nowrap">{item.period}</span>
@@ -115,8 +115,10 @@ export default function OverviewPage() {
           </h2>
           <div className="space-y-2.5">
             {skillGroups.map(([label, names]) => (
-              <div key={label} className="flex gap-3 text-sm">
-                <span className="text-stone-400 shrink-0 w-40">{label}</span>
+              <div key={label} className="flex flex-col sm:flex-row gap-1 sm:gap-3 text-sm">
+                <span className="text-stone-400 shrink-0 sm:w-40 font-medium sm:font-normal">
+                  {label}
+                </span>
                 <span className="text-stone-700">{names.join(", ")}</span>
               </div>
             ))}

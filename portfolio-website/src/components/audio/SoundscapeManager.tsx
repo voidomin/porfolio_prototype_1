@@ -50,6 +50,12 @@ export const SoundscapeManager = () => {
     if (!isPlayingRef.current || !audioCtxRef.current) return;
 
     const now = audioCtxRef.current.currentTime;
+    const scheduleRamp = (gainNode: GainNode | null, target: number, dur: number) => {
+      if (!gainNode) return;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(target, now + dur);
+    };
 
     // Gentle mountain breeze strongest at Dawn & Meadow, quiet at night
     let targetWind = 0.22;
@@ -72,15 +78,12 @@ export const SoundscapeManager = () => {
     if (t >= 0.78) targetFire = Math.min(0.32, (t - 0.78) * 2.0);
     if (t > 0.96) targetFire = 0.14;
 
-    windGainRef.current?.gain.linearRampToValueAtTime(targetWind, now + 0.5);
-    birdGainRef.current?.gain.linearRampToValueAtTime(targetBirds, now + 0.5);
-    riverGainRef.current?.gain.linearRampToValueAtTime(targetRiver, now + 0.5);
-    rainGainRef.current?.gain.linearRampToValueAtTime(
-      weatherConditionRef.current === "rain" ? 0.14 : 0,
-      now + 0.6
-    );
-    cricketGainRef.current?.gain.linearRampToValueAtTime(targetCrickets, now + 0.5);
-    fireGainRef.current?.gain.linearRampToValueAtTime(targetFire, now + 0.5);
+    scheduleRamp(windGainRef.current, targetWind, 0.5);
+    scheduleRamp(birdGainRef.current, targetBirds, 0.5);
+    scheduleRamp(riverGainRef.current, targetRiver, 0.5);
+    scheduleRamp(rainGainRef.current, weatherConditionRef.current === "rain" ? 0.14 : 0, 0.6);
+    scheduleRamp(cricketGainRef.current, targetCrickets, 0.5);
+    scheduleRamp(fireGainRef.current, targetFire, 0.5);
   }, []);
 
   // Sync to the 3D world's chapter-normalized dayTime, weather mode, and scrollYProgress fallback
@@ -577,6 +580,7 @@ export const SoundscapeManager = () => {
         audioCtxRef.current?.suspend().catch(() => {});
       } else {
         audioCtxRef.current?.resume().catch(() => {});
+        scheduleBirdsRef.current?.();
         scheduleCricketsRef.current?.();
         scheduleCampfireRef.current?.();
       }

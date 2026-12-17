@@ -17,10 +17,6 @@ export function setLenisInstance(lenis: Lenis | null) {
   instance = lenis;
 }
 
-export function getLenisInstance() {
-  return instance;
-}
-
 type ScrollToOptions = Parameters<Lenis["scrollTo"]>[1];
 
 export function scrollTo(target: number | string | HTMLElement, options?: ScrollToOptions) {
@@ -29,13 +25,18 @@ export function scrollTo(target: number | string | HTMLElement, options?: Scroll
     return;
   }
 
+  const prefersReduced =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const behavior: ScrollBehavior = prefersReduced ? "auto" : "smooth";
+
   // No Lenis instance (not mounted yet, or prefers-reduced-motion skipped
   // creating one) — fall back to native scrolling.
   if (typeof target === "number") {
-    window.scrollTo({ top: target, behavior: "smooth" });
+    window.scrollTo({ top: target, behavior });
     return;
   }
 
   const el = typeof target === "string" ? document.querySelector(target) : target;
-  el?.scrollIntoView({ behavior: "smooth" });
+  el?.scrollIntoView({ behavior });
 }

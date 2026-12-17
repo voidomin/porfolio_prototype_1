@@ -4,9 +4,9 @@ const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://va.vercel-scripts.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://lh3.googleusercontent.com https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://s3.amazonaws.com",
+  "img-src 'self' data: blob: https://lh3.googleusercontent.com https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://s3.amazonaws.com/elevation-tiles-prod/",
   "font-src 'self' data: https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com",
-  "connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://s3.amazonaws.com",
+  "connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://s3.amazonaws.com/elevation-tiles-prod/",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -32,10 +32,16 @@ const nextConfig = {
     qualities: [75, 85, 90],
   },
   compiler: {
-    removeConsole: process.env.NODE_ENV === "production",
+    removeConsole: isProd ? { exclude: ["error", "warn"] } : false,
   },
   async headers() {
     return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

@@ -14,6 +14,7 @@ interface Bird {
   id: number;
   x: number;
   y: number;
+  endY: number;
   size: number;
   delay: number;
   speed: number;
@@ -26,14 +27,18 @@ interface Flock {
 
 function createFlock(): Bird[] {
   const count = 4 + Math.floor(Math.random() * 3);
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    x: -10 - i * 3,
-    y: 15 + Math.random() * 25 + (i % 2 === 0 ? -5 : 5),
-    size: 0.8 + Math.random() * 0.4,
-    delay: i * 0.8 + Math.random() * 0.5,
-    speed: 16 + Math.random() * 8,
-  }));
+  return Array.from({ length: count }, (_, i) => {
+    const startY = 15 + Math.random() * 25 + (i % 2 === 0 ? -5 : 5);
+    return {
+      id: i,
+      x: -10 - i * 3,
+      y: startY,
+      endY: startY - 5 + Math.random() * 10,
+      size: 0.8 + Math.random() * 0.4,
+      delay: i * 0.8 + Math.random() * 0.5,
+      speed: 16 + Math.random() * 8,
+    };
+  });
 }
 
 const BirdShape = ({
@@ -94,6 +99,7 @@ export const BirdFlock = () => {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
     const mobile = globalThis.innerWidth < 768;
     setIsMobile(mobile);
     if (mobile) return;
@@ -144,7 +150,7 @@ export const BirdFlock = () => {
       stopSpawning();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   if (prefersReducedMotion || isMobile) return null;
 
@@ -167,7 +173,7 @@ export const BirdFlock = () => {
                 }}
                 animate={{
                   x: "110vw",
-                  y: `${bird.y - 5 + Math.random() * 10}vh`,
+                  y: `${bird.endY}vh`,
                   opacity: [0, 0.7, 0.7, 0],
                 }}
                 transition={{

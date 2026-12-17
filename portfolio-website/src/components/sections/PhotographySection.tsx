@@ -56,8 +56,8 @@ export const PhotographySection = () => {
     }
     setFailedImages((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   };
-  const retryImage = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const retryImage = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setFailedImages((prev) => {
       const next = new Set(prev);
       next.delete(id);
@@ -306,7 +306,12 @@ export const PhotographySection = () => {
                   type="button"
                   className="group select-none shrink-0 text-left cursor-pointer"
                   onClick={() => {
-                    if (!isDragging) openLightbox(photo);
+                    if (isDragging) return;
+                    if (failedImages.has(photo.id)) {
+                      retryImage(photo.id);
+                    } else {
+                      openLightbox(photo);
+                    }
                   }}
                 >
                   <div className="bg-white p-4 pb-6 rounded-xl shadow-xl shadow-stone-900/5 border border-stone-100 hover:shadow-2xl hover:shadow-stone-900/10 transition-all duration-500">
@@ -319,23 +324,13 @@ export const PhotographySection = () => {
                       }}
                     >
                       {failedImages.has(photo.id) ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-100 text-stone-400">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-100 text-stone-500">
                           <ImageOff className="w-6 h-6" />
                           <span className="text-[10px] uppercase tracking-wider font-semibold">
                             Image unavailable
                           </span>
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            onClick={(e) => retryImage(photo.id, e)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                retryImage(photo.id, e as unknown as React.MouseEvent);
-                              }
-                            }}
-                            className="mt-1 px-2.5 py-1 rounded-full bg-stone-800 text-white text-[10px] font-semibold uppercase tracking-wider hover:bg-stone-700 transition cursor-pointer"
-                          >
-                            Retry
+                          <span className="mt-1 px-2.5 py-1 rounded-full bg-stone-800 text-white text-[10px] font-semibold uppercase tracking-wider">
+                            Click to retry
                           </span>
                         </div>
                       ) : (
@@ -442,26 +437,43 @@ export const PhotographySection = () => {
                   <div
                     className="absolute inset-0 scale-110 blur-2xl opacity-40 pointer-events-none"
                     style={{
-                      backgroundImage: `url(${selectedPhoto.src})`,
+                      backgroundImage: `url(${
+                        selectedPhoto.blurDataURL ||
+                        `/_next/image?url=${encodeURIComponent(selectedPhoto.src)}&w=640&q=75`
+                      })`,
                       backgroundSize: "cover",
                       backgroundPosition: "center",
                     }}
                   />
                   {failedImages.has(selectedPhoto.id) ? (
-                    <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-stone-500 py-24">
+                    <div className="relative z-10 flex flex-col items-center justify-center gap-3 text-stone-400 py-24">
                       <ImageOff className="w-10 h-10" />
                       <span className="text-xs uppercase tracking-wider font-semibold">
                         Image unavailable
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => retryImage(selectedPhoto.id, e)}
+                        className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider transition cursor-pointer"
+                      >
+                        Retry
+                      </button>
                     </div>
                   ) : (
-                    // eslint-disable-next-line @next/next/no-img-element -- lightbox needs the image's natural aspect ratio, which next/image's required width/height fights
-                    <img
+                    <Image
+                      key={`lb-${selectedPhoto.id}-${retryCounts[selectedPhoto.id] ?? 0}`}
                       src={selectedPhoto.src}
                       alt={selectedPhoto.alt}
+                      width={selectedPhoto.width || 1600}
+                      height={selectedPhoto.height || 1200}
+                      sizes="(max-width: 1024px) 100vw, 70vw"
+                      quality={90}
+                      placeholder={selectedPhoto.blurDataURL ? "blur" : "empty"}
+                      blurDataURL={selectedPhoto.blurDataURL}
                       onError={() => markImageFailed(selectedPhoto.id)}
-                      className="relative z-10 block max-w-full max-h-[90vh] lg:max-h-[90vh] object-contain"
+                      className="relative z-10 block max-w-full w-auto h-auto object-contain select-none"
                       style={{ maxHeight: "min(90vh, 70vw)" }}
+                      draggable={false}
                     />
                   )}
 
@@ -473,7 +485,7 @@ export const PhotographySection = () => {
 
                 {/* ── Info panel ── */}
                 <div
-                  className="lg:w-72 xl:w-80 shrink-0 flex flex-col bg-stone-950/95 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-white/8 overflow-y-auto"
+                  className="lg:w-72 xl:w-80 shrink-0 flex flex-col bg-stone-950/95 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-white/[0.08] overflow-y-auto"
                   data-lenis-prevent
                   style={{ maxHeight: "90vh" }}
                 >
@@ -537,73 +549,81 @@ export const PhotographySection = () => {
                       </div>
                     </div>
 
-                    {/* EXIF — only shown if any data present */}
-                    {selectedPhoto.exif && Object.values(selectedPhoto.exif).some(Boolean) && (
-                      <>
-                        <div className="border-t border-white/5 pt-5">
-                          <p className="text-[9px] uppercase tracking-[0.25em] text-stone-600 font-bold mb-3">
-                            Camera &amp; Exposure
-                          </p>
-                          <div className="space-y-2.5">
-                            {selectedPhoto.exif.camera && (
-                              <div className="flex items-center gap-3">
-                                <Camera className="w-3.5 h-3.5 text-dawn-500 shrink-0" />
-                                <div>
-                                  <p className="text-[9px] text-stone-600 uppercase tracking-wider">
-                                    Body
-                                  </p>
-                                  <p className="text-xs text-white font-medium">
-                                    {selectedPhoto.exif.camera}
-                                  </p>
+                    {/* EXIF — only shown if any camera/exposure data present */}
+                    {selectedPhoto.exif &&
+                      Boolean(
+                        selectedPhoto.exif.camera ||
+                        selectedPhoto.exif.lens ||
+                        selectedPhoto.exif.focalLength ||
+                        selectedPhoto.exif.aperture ||
+                        selectedPhoto.exif.shutterSpeed ||
+                        selectedPhoto.exif.iso
+                      ) && (
+                        <>
+                          <div className="border-t border-white/5 pt-5">
+                            <p className="text-[9px] uppercase tracking-[0.25em] text-stone-600 font-bold mb-3">
+                              Camera &amp; Exposure
+                            </p>
+                            <div className="space-y-2.5">
+                              {selectedPhoto.exif.camera && (
+                                <div className="flex items-center gap-3">
+                                  <Camera className="w-3.5 h-3.5 text-dawn-500 shrink-0" />
+                                  <div>
+                                    <p className="text-[9px] text-stone-600 uppercase tracking-wider">
+                                      Body
+                                    </p>
+                                    <p className="text-xs text-white font-medium">
+                                      {selectedPhoto.exif.camera}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                            {selectedPhoto.exif.lens && (
-                              <div className="flex items-center gap-3">
-                                <Aperture className="w-3.5 h-3.5 text-dawn-500 shrink-0" />
-                                <div>
-                                  <p className="text-[9px] text-stone-600 uppercase tracking-wider">
-                                    Lens
-                                  </p>
-                                  <p className="text-xs text-white font-medium">
-                                    {selectedPhoto.exif.lens}
-                                  </p>
+                              )}
+                              {selectedPhoto.exif.lens && (
+                                <div className="flex items-center gap-3">
+                                  <Aperture className="w-3.5 h-3.5 text-dawn-500 shrink-0" />
+                                  <div>
+                                    <p className="text-[9px] text-stone-600 uppercase tracking-wider">
+                                      Lens
+                                    </p>
+                                    <p className="text-xs text-white font-medium">
+                                      {selectedPhoto.exif.lens}
+                                    </p>
+                                  </div>
                                 </div>
+                              )}
+                            </div>
+
+                            {/* Exposure grid */}
+                            {(selectedPhoto.exif.focalLength ||
+                              selectedPhoto.exif.aperture ||
+                              selectedPhoto.exif.shutterSpeed ||
+                              selectedPhoto.exif.iso) && (
+                              <div className="grid grid-cols-2 gap-2 mt-3">
+                                {[
+                                  { label: "Focal", value: selectedPhoto.exif.focalLength },
+                                  { label: "Aperture", value: selectedPhoto.exif.aperture },
+                                  { label: "Shutter", value: selectedPhoto.exif.shutterSpeed },
+                                  { label: "ISO", value: selectedPhoto.exif.iso },
+                                ]
+                                  .filter((x) => x.value)
+                                  .map((x) => (
+                                    <div
+                                      key={x.label}
+                                      className="bg-white/4 rounded-lg px-3 py-2.5 border border-white/5"
+                                    >
+                                      <p className="text-[9px] text-stone-600 uppercase tracking-wider mb-0.5">
+                                        {x.label}
+                                      </p>
+                                      <p className="text-xs text-white font-bold font-mono">
+                                        {x.value}
+                                      </p>
+                                    </div>
+                                  ))}
                               </div>
                             )}
                           </div>
-
-                          {/* Exposure grid */}
-                          {(selectedPhoto.exif.focalLength ||
-                            selectedPhoto.exif.aperture ||
-                            selectedPhoto.exif.shutterSpeed ||
-                            selectedPhoto.exif.iso) && (
-                            <div className="grid grid-cols-2 gap-2 mt-3">
-                              {[
-                                { label: "Focal", value: selectedPhoto.exif.focalLength },
-                                { label: "Aperture", value: selectedPhoto.exif.aperture },
-                                { label: "Shutter", value: selectedPhoto.exif.shutterSpeed },
-                                { label: "ISO", value: selectedPhoto.exif.iso },
-                              ]
-                                .filter((x) => x.value)
-                                .map((x) => (
-                                  <div
-                                    key={x.label}
-                                    className="bg-white/4 rounded-lg px-3 py-2.5 border border-white/5"
-                                  >
-                                    <p className="text-[9px] text-stone-600 uppercase tracking-wider mb-0.5">
-                                      {x.label}
-                                    </p>
-                                    <p className="text-xs text-white font-bold font-mono">
-                                      {x.value}
-                                    </p>
-                                  </div>
-                                ))}
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    )}
+                        </>
+                      )}
                   </div>
 
                   {/* Navigation footer */}

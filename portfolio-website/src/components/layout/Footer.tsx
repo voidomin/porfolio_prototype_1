@@ -165,7 +165,7 @@ export const Footer = () => {
         <div className="w-16 h-16 rounded-full bg-night-200/10 blur-xl" />
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 py-16">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 pt-16 pb-24 sm:py-16">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -242,7 +242,7 @@ export const Footer = () => {
                     <strong className="font-semibold text-white">{displayedLunar.name}</strong> (
                     {Math.round(displayedLunar.illumination * 100)}% lit)
                   </span>
-                  <span className="text-night-400 text-[10px] uppercase tracking-wider ml-1">
+                  <span className="text-night-200 text-[10px] font-semibold uppercase tracking-wider ml-1">
                     {openControl === "moon" ? "Hide" : "Moon"}
                   </span>
                 </button>
@@ -264,7 +264,7 @@ export const Footer = () => {
                       {WEATHER_META[activeWeather].label}
                     </strong>
                   </span>
-                  <span className="text-night-400 text-[10px] uppercase tracking-wider ml-1">
+                  <span className="text-night-200 text-[10px] font-semibold uppercase tracking-wider ml-1">
                     {openControl === "weather" ? "Hide" : "Weather"}
                   </span>
                 </button>

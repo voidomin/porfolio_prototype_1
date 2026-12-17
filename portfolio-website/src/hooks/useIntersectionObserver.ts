@@ -57,13 +57,15 @@ export const useScrollDirection = () => {
   const prevHasScrolled = useRef(false);
 
   useEffect(() => {
-    return scrollY.on("change", (current) => {
+    const sync = (current: number) => {
       const hasScrolled = current > 50;
       if (hasScrolled !== prevHasScrolled.current) {
         prevHasScrolled.current = hasScrolled;
         setScrollYValue(current);
       }
-    });
+    };
+    sync(window.scrollY || scrollY.get());
+    return scrollY.on("change", sync);
   }, [scrollY]);
 
   return { scrollY: scrollYValue };
