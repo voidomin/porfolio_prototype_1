@@ -17,6 +17,7 @@ import { ShareLinkButton } from "@/components/ui/ShareLinkButton";
 import { TechChip } from "@/components/ui/TechChip";
 import { ArchitectureFlow, EngineeringTradeoffs } from "@/components/projects/CaseStudyEngineering";
 import { MustangProteinViewer } from "./MustangProteinViewer";
+import { TaalLipiPreview } from "./TaalLipiPreview";
 import { ProjectHero } from "./ProjectHero";
 
 interface ProjectPageProps {
@@ -234,6 +235,7 @@ export default async function ProjectCaseStudyPage(props: ProjectPageProps) {
         )}
 
         {project.slug === "mustang-pipeline" && <MustangProteinViewer />}
+        {project.slug === "taal-lipi-studio" && <TaalLipiPreview />}
 
         {project.architecture && (
           <ArchitectureFlow

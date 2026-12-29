@@ -23,6 +23,7 @@ test.describe("secondary routes smoke checks", () => {
       "href",
       /taal-lipi-studio\.vercel\.app/
     );
+    await expect(page.getByRole("button", { name: /Play Teentaal/i })).toBeVisible();
   });
 
   test("project detail page renders sub-projects for React Projects Studio", async ({ page }) => {
