@@ -345,79 +345,7 @@ html {
   }
 }
 
-/* ─── Section Transitions ─── */
-.section-chapter {
-  position: relative;
-  z-index: 1;
-}
-
-/* Organic dividers between sections */
-.terrain-divider {
-  position: relative;
-  height: 80px;
-  margin-top: -80px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.terrain-divider svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ─── Nature Element Animations ─── */
-
-/* Bird V-shape */
-.bird-v {
-  position: absolute;
-  pointer-events: none;
-}
-
-.bird-v::before,
-.bird-v::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 2px;
-  background: currentColor;
-  border-radius: 1px;
-}
-
-.bird-v::before {
-  transform-origin: right center;
-  transform: rotate(-25deg);
-  right: 50%;
-}
-
-.bird-v::after {
-  transform-origin: left center;
-  transform: rotate(25deg);
-  left: 50%;
-}
-
-/* Floating leaf particles */
-.leaf-particle {
-  position: absolute;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.leaf-particle svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* Firefly glow */
-.firefly-dot {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #f0b429;
-  box-shadow: 0 0 8px 2px rgba(240, 180, 41, 0.6);
-  pointer-events: none;
-}
+/* ─── Nature Element Styles ─── */
 
 /* Star twinkle */
 .star-dot {
@@ -427,22 +355,6 @@ html {
   border-radius: 50%;
   background: white;
   pointer-events: none;
-}
-
-/* ─── Text Reveal Effects ─── */
-.text-reveal {
-  overflow: hidden;
-}
-
-.text-reveal > * {
-  transform: translateY(100%);
-  animation: textRevealUp 0.8s ease-out forwards;
-}
-
-@keyframes textRevealUp {
-  to {
-    transform: translateY(0);
-  }
 }
 
 /* ─── Nature Card Styles ─── */
@@ -469,25 +381,6 @@ html {
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-/* Wood texture effect (CSS gradient pattern) */
-.wood-texture {
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(121, 85, 72, 0.03),
-      rgba(121, 85, 72, 0.03) 1px,
-      transparent 1px,
-      transparent 8px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      rgba(121, 85, 72, 0.02),
-      rgba(121, 85, 72, 0.02) 1px,
-      transparent 1px,
-      transparent 16px
-    );
-}
-
 /* Parchment texture */
 .parchment {
   background-color: #fef7e0;
@@ -495,22 +388,6 @@ html {
     radial-gradient(circle at 20% 50%, rgba(180, 140, 80, 0.08), transparent 50%),
     radial-gradient(circle at 80% 50%, rgba(180, 140, 80, 0.06), transparent 50%),
     url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23b08850' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-}
-
-/* ─── Water/River Effect ─── */
-.water-shimmer {
-  background: linear-gradient(90deg, transparent, rgba(147, 210, 253, 0.15), transparent);
-  background-size: 200% 100%;
-  animation: shimmer 3s infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
 }
 
 /* ─── Text Selection ─── */

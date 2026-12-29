@@ -134,105 +134,18 @@ module.exports = {
         mono: ["var(--font-jetbrains)", "ui-monospace", "monospace"],
       },
       animation: {
-        "fade-in-up": "fadeInUp 0.6s ease-out",
-        "fade-in-down": "fadeInDown 0.6s ease-out",
-        "slide-in-right": "slideInRight 0.6s ease-out",
-        "bounce-slow": "bounce 2s infinite",
-        "pulse-slow": "pulse 3s infinite",
         "drift-cloud": "driftCloud 45s linear infinite",
         "drift-cloud-slow": "driftCloud 65s linear infinite",
-        "float-leaf": "floatLeaf 12s ease-in-out infinite",
-        "float-leaf-alt": "floatLeafAlt 15s ease-in-out infinite",
-        "fly-bird": "flyBird 18s linear infinite",
-        "wing-flap": "wingFlap 0.4s ease-in-out infinite",
         "twinkle": "twinkle 3s ease-in-out infinite",
-        "twinkle-slow": "twinkle 5s ease-in-out infinite",
-        "firefly": "firefly 6s ease-in-out infinite",
-        "ripple": "ripple 1.5s ease-out",
-        "sun-glow": "sunGlow 4s ease-in-out infinite",
-        "sway": "sway 6s ease-in-out infinite",
-        "sway-slow": "sway 9s ease-in-out infinite",
       },
       keyframes: {
-        fadeInUp: {
-          "0%": { opacity: "0", transform: "translateY(30px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        fadeInDown: {
-          "0%": { opacity: "0", transform: "translateY(-30px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        slideInRight: {
-          "0%": { opacity: "0", transform: "translateX(30px)" },
-          "100%": { opacity: "1", transform: "translateX(0)" },
-        },
         driftCloud: {
           "0%": { transform: "translateX(-20%)" },
           "100%": { transform: "translateX(120%)" },
         },
-        floatLeaf: {
-          "0%": { transform: "translate(0, 0) rotate(0deg)", opacity: "0" },
-          "10%": { opacity: "0.7" },
-          "90%": { opacity: "0.7" },
-          "100%": {
-            transform: "translate(200px, 400px) rotate(360deg)",
-            opacity: "0",
-          },
-        },
-        floatLeafAlt: {
-          "0%": { transform: "translate(0, 0) rotate(0deg)", opacity: "0" },
-          "10%": { opacity: "0.5" },
-          "90%": { opacity: "0.5" },
-          "100%": {
-            transform: "translate(-180px, 350px) rotate(-270deg)",
-            opacity: "0",
-          },
-        },
-        flyBird: {
-          "0%": { transform: "translate(-100px, 0)" },
-          "100%": { transform: "translate(calc(100vw + 100px), -60px)" },
-        },
-        wingFlap: {
-          "0%, 100%": { transform: "scaleY(1)" },
-          "50%": { transform: "scaleY(0.6)" },
-        },
         twinkle: {
           "0%, 100%": { opacity: "0.2", transform: "scale(0.8)" },
           "50%": { opacity: "1", transform: "scale(1.2)" },
-        },
-        firefly: {
-          "0%, 100%": {
-            opacity: "0",
-            transform: "translate(0, 0)",
-          },
-          "20%": { opacity: "0.8" },
-          "50%": {
-            opacity: "0.6",
-            transform: "translate(30px, -40px)",
-          },
-          "80%": { opacity: "0.3" },
-        },
-        ripple: {
-          "0%": {
-            transform: "scale(0)",
-            opacity: "0.6",
-          },
-          "100%": {
-            transform: "scale(4)",
-            opacity: "0",
-          },
-        },
-        sunGlow: {
-          "0%, 100%": {
-            boxShadow: "0 0 40px rgba(240, 180, 41, 0.3)",
-          },
-          "50%": {
-            boxShadow: "0 0 80px rgba(240, 180, 41, 0.6)",
-          },
-        },
-        sway: {
-          "0%, 100%": { transform: "rotate(-2deg)" },
-          "50%": { transform: "rotate(2deg)" },
         },
       },
       backdropBlur: {
