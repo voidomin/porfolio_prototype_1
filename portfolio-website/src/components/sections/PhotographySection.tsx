@@ -21,11 +21,13 @@ import {
   X,
   ArrowRight,
   ImageOff,
+  Layers,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { GalleryImage } from "@/types";
 import { galleryImages } from "@/data/portfolio";
+import { groupPhotosIntoStacks, getStackForPhoto } from "@/lib/photoStacks";
 import { glowBloomReveal } from "@/lib/revealVariants";
 import { ChapterMarker } from "@/components/ui/ChapterMarker";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
@@ -109,6 +111,22 @@ export const PhotographySection = () => {
     const featured = filteredPhotos.filter((p) => p.featured);
     return featured.length > 0 ? featured.slice(0, 6) : filteredPhotos.slice(0, 6);
   }, [filteredPhotos]);
+
+  const homepageStacks = useMemo(() => groupPhotosIntoStacks(homepagePhotos), [homepagePhotos]);
+  const [stackSlideById, setStackSlideById] = useState<Record<string, number>>({});
+
+  const stepHomepageStack = (
+    stackId: string,
+    total: number,
+    delta: number,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    setStackSlideById((prev) => {
+      const current = prev[stackId] ?? 0;
+      return { ...prev, [stackId]: (current + delta + total) % total };
+    });
+  };
 
   // Supported categories matching the upload form
   const categories = [
@@ -300,83 +318,133 @@ export const PhotographySection = () => {
               onDragEnd={() => setTimeout(() => setIsDragging(false), 50)}
               className="flex gap-8 cursor-grab active:cursor-grabbing w-max pl-4 pr-20"
             >
-              {homepagePhotos.map((photo) => (
-                <button
-                  key={photo.id}
-                  type="button"
-                  className="group select-none shrink-0 text-left cursor-pointer"
-                  onClick={() => {
-                    if (isDragging) return;
-                    if (failedImages.has(photo.id)) {
-                      retryImage(photo.id);
-                    } else {
-                      openLightbox(photo);
-                    }
-                  }}
-                >
-                  <div className="bg-white p-4 pb-6 rounded-xl shadow-xl shadow-stone-900/5 border border-stone-100 hover:shadow-2xl hover:shadow-stone-900/10 transition-all duration-500">
-                    {/* pulse-shimmer bg shows until the Next.js Image renders on top */}
-                    <div
-                      className="relative rounded-lg overflow-hidden pulse-shimmer h-[180px] sm:h-[240px] md:h-[280px]"
-                      style={{
-                        aspectRatio:
-                          photo.width && photo.height ? `${photo.width}/${photo.height}` : "3/2",
-                      }}
-                    >
-                      {failedImages.has(photo.id) ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-100 text-stone-500">
-                          <ImageOff className="w-6 h-6" />
-                          <span className="text-[10px] uppercase tracking-wider font-semibold">
-                            Image unavailable
-                          </span>
-                          <span className="mt-1 px-2.5 py-1 rounded-full bg-stone-800 text-white text-[10px] font-semibold uppercase tracking-wider">
-                            Click to retry
-                          </span>
-                        </div>
-                      ) : (
-                        <Image
-                          key={`${photo.id}-${retryCounts[photo.id] ?? 0}`}
-                          src={photo.src}
-                          alt={photo.alt}
-                          fill
-                          sizes="(max-width: 640px) 180px, (max-width: 1024px) 240px, 280px"
-                          quality={90}
-                          placeholder={photo.blurDataURL ? "blur" : "empty"}
-                          blurDataURL={photo.blurDataURL}
-                          onLoad={() => markImageLoaded(photo.id)}
-                          onError={() => markImageFailed(photo.id)}
-                          className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 pointer-events-none ${
-                            loadedImages.has(photo.id) || photo.blurDataURL
-                              ? "opacity-100"
-                              : "opacity-0"
-                          }`}
-                        />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end justify-between p-4">
-                        {photo.exif?.location && (
-                          <span className="text-white text-[10px] font-bold tracking-wider uppercase flex items-center gap-1.5 drop-shadow-sm">
-                            <MapPin className="w-3.5 h-3.5 text-dawn-400" />
-                            {photo.exif.location}
-                          </span>
+              {homepageStacks.map((stack) => {
+                const activeSlide = Math.min(stackSlideById[stack.id] ?? 0, stack.items.length - 1);
+                const photo = stack.items[activeSlide] ?? stack.cover;
+
+                return (
+                  <div key={stack.id} className="group relative select-none shrink-0 text-left">
+                    {stack.isStack && (
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute -top-2 inset-x-3 bottom-2 rounded-xl bg-white/85 border border-stone-200/80 shadow-md"
+                      />
+                    )}
+                    <div className="relative bg-white p-4 pb-6 rounded-xl shadow-xl shadow-stone-900/5 border border-stone-100 hover:shadow-2xl hover:shadow-stone-900/10 transition-all duration-500">
+                      {/* pulse-shimmer bg shows until the Next.js Image renders on top */}
+                      <div
+                        className="relative rounded-lg overflow-hidden pulse-shimmer h-[180px] sm:h-[240px] md:h-[280px]"
+                        style={{
+                          aspectRatio:
+                            photo.width && photo.height ? `${photo.width}/${photo.height}` : "3/2",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="absolute inset-0 w-full h-full cursor-pointer text-left"
+                          onClick={() => {
+                            if (isDragging) return;
+                            if (failedImages.has(photo.id)) {
+                              retryImage(photo.id);
+                            } else {
+                              openLightbox(photo);
+                            }
+                          }}
+                        >
+                          {failedImages.has(photo.id) ? (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-stone-100 text-stone-500">
+                              <ImageOff className="w-6 h-6" />
+                              <span className="text-[10px] uppercase tracking-wider font-semibold">
+                                Image unavailable
+                              </span>
+                              <span className="mt-1 px-2.5 py-1 rounded-full bg-stone-800 text-white text-[10px] font-semibold uppercase tracking-wider">
+                                Click to retry
+                              </span>
+                            </div>
+                          ) : (
+                            <Image
+                              key={`${photo.id}-${retryCounts[photo.id] ?? 0}`}
+                              src={photo.src}
+                              alt={photo.alt}
+                              fill
+                              sizes="(max-width: 640px) 180px, (max-width: 1024px) 240px, 280px"
+                              quality={90}
+                              placeholder={photo.blurDataURL ? "blur" : "empty"}
+                              blurDataURL={photo.blurDataURL}
+                              onLoad={() => markImageLoaded(photo.id)}
+                              onError={() => markImageFailed(photo.id)}
+                              className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 pointer-events-none ${
+                                loadedImages.has(photo.id) || photo.blurDataURL
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              }`}
+                            />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end justify-between p-4">
+                            {photo.exif?.location && (
+                              <span className="text-white text-[10px] font-bold tracking-wider uppercase flex items-center gap-1.5 drop-shadow-sm">
+                                <MapPin className="w-3.5 h-3.5 text-dawn-400" />
+                                {photo.exif.location}
+                              </span>
+                            )}
+                            <span className="p-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white hover:text-stone-900 transition-all duration-300 shadow">
+                              <Maximize2 className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </button>
+
+                        {stack.isStack && (
+                          <>
+                            <div
+                              className="pointer-events-none absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-full bg-stone-950/75 px-2.5 py-1 text-[10px] font-mono font-semibold text-white backdrop-blur-md border border-white/15"
+                              aria-label={`Photo stack: ${activeSlide + 1} of ${stack.items.length}`}
+                            >
+                              <Layers className="w-3 h-3 text-dawn-400" />
+                              <span>
+                                {activeSlide + 1}/{stack.items.length}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                stepHomepageStack(stack.id, stack.items.length, -1, e)
+                              }
+                              aria-label="Previous photo in stack"
+                              className="absolute left-2 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-stone-950/75 text-white border border-white/15 backdrop-blur-md opacity-90 md:opacity-0 md:group-hover:opacity-100 hover:bg-dawn-400 hover:text-stone-950 transition-all cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => stepHomepageStack(stack.id, stack.items.length, 1, e)}
+                              aria-label="Next photo in stack"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-stone-950/75 text-white border border-white/15 backdrop-blur-md opacity-90 md:opacity-0 md:group-hover:opacity-100 hover:bg-dawn-400 hover:text-stone-950 transition-all cursor-pointer"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </>
                         )}
-                        <span className="p-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white hover:text-stone-900 transition-all duration-300 shadow">
-                          <Maximize2 className="w-3.5 h-3.5" />
-                        </span>
                       </div>
-                    </div>
-                    <div className="mt-4 px-1 text-center max-w-full">
-                      <h3 className="text-stone-800 font-semibold tracking-wide text-sm font-sans truncate">
-                        {photo.title || "Untitled"}
-                      </h3>
-                      {photo.exif?.camera && (
-                        <p className="text-stone-400/80 text-[10px] tracking-widest uppercase mt-1 truncate">
-                          {photo.exif.camera}
-                        </p>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isDragging) openLightbox(photo);
+                        }}
+                        className="mt-4 px-1 text-center w-full max-w-full cursor-pointer block"
+                      >
+                        <h3 className="text-stone-800 font-semibold tracking-wide text-sm font-sans truncate">
+                          {photo.title || "Untitled"}
+                        </h3>
+                        {photo.exif?.camera && (
+                          <p className="text-stone-400/80 text-[10px] tracking-widest uppercase mt-1 truncate">
+                            {photo.exif.camera}
+                          </p>
+                        )}
+                      </button>
                     </div>
                   </div>
-                </button>
-              ))}
+                );
+              })}
             </motion.div>
           </div>
         </motion.div>
@@ -476,6 +544,54 @@ export const PhotographySection = () => {
                       draggable={false}
                     />
                   )}
+
+                  {/* Stack Picker Tray in Homepage Lightbox */}
+                  {(() => {
+                    const stackItems = getStackForPhoto(homepagePhotos, selectedPhoto);
+                    if (stackItems.length <= 1) return null;
+                    const stackPos = Math.max(
+                      0,
+                      stackItems.findIndex((item) => item.id === selectedPhoto.id)
+                    );
+                    return (
+                      <div
+                        className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-2xl bg-stone-950/85 border border-white/15 px-3 py-2 backdrop-blur-md shadow-2xl"
+                        aria-label="Photo stack selector"
+                      >
+                        <span className="hidden sm:inline-flex items-center gap-1.5 pr-1 text-[10px] font-mono uppercase tracking-wider text-stone-300">
+                          <Layers className="w-3.5 h-3.5 text-dawn-400" />
+                          {stackPos + 1}/{stackItems.length}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {stackItems.map((item, idx) => {
+                            const isCurrent = item.id === selectedPhoto.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => openLightbox(item)}
+                                aria-label={`Select stack photo ${idx + 1}: ${item.title || "Untitled"}`}
+                                aria-current={isCurrent ? "true" : undefined}
+                                className={`relative h-9 w-12 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
+                                  isCurrent
+                                    ? "border-dawn-400 scale-105 shadow-md"
+                                    : "border-white/15 opacity-60 hover:opacity-100"
+                                }`}
+                              >
+                                <Image
+                                  src={item.src}
+                                  alt={item.title || item.alt}
+                                  fill
+                                  sizes="48px"
+                                  className="object-cover"
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Photo counter pill */}
                   <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-stone-950/70 backdrop-blur-sm border border-white/10 text-[10px] font-bold text-stone-400 tabular-nums">

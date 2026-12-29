@@ -20,6 +20,7 @@ import {
   Copy,
   Check,
   ImageOff,
+  Layers,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -27,6 +28,7 @@ import { GalleryImage } from "@/types";
 import dynamic from "next/dynamic";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { galleryImages } from "@/data/portfolio";
+import { groupPhotosIntoStacks, getStackForPhoto } from "@/lib/photoStacks";
 
 const PhotoStoryMap = dynamic(
   () => import("@/components/photography/PhotoStoryMap").then((mod) => mod.PhotoStoryMap),
@@ -133,96 +135,199 @@ const getCategoryBorderClass = (category?: string) => {
 };
 
 const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridProps) => {
+  const stacks = groupPhotosIntoStacks(filteredPhotos);
+  const [slideByStack, setSlideByStack] = useState<Record<string, number>>({});
+
+  const stepStack = (stackId: string, total: number, delta: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSlideByStack((prev) => {
+      const current = prev[stackId] ?? 0;
+      return { ...prev, [stackId]: (current + delta + total) % total };
+    });
+  };
+
   return (
     <div className="mosaic-grid w-full px-[2px] sm:px-[3px] md:px-[4px]">
-      {filteredPhotos.map((photo) => {
-        const overallIdx = filteredPhotos.findIndex((p) => p.id === photo.id);
+      {stacks.map((stack, overallIdx) => {
+        const activeSlide = Math.min(slideByStack[stack.id] ?? 0, stack.items.length - 1);
+        const photo = stack.items[activeSlide] ?? stack.cover;
         const isFeatured = photo.featured;
         const categoryBorderClass = getCategoryBorderClass(photo.category);
         const isMatte = galleryTheme === "matte";
 
+        const stackOverlayControls = stack.isStack ? (
+          <>
+            {/* Top-right Google Photos-style stack badge */}
+            <div
+              className="pointer-events-none absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-stone-950/75 px-2.5 py-1 text-[10px] font-mono font-semibold text-white backdrop-blur-md border border-white/15 shadow-md"
+              aria-label={`Photo stack: ${activeSlide + 1} of ${stack.items.length}`}
+            >
+              <Layers className="w-3 h-3 text-dawn-400" />
+              <span>
+                {activeSlide + 1}/{stack.items.length}
+              </span>
+            </div>
+
+            {/* Inline Prev / Next slide controls */}
+            <button
+              type="button"
+              onClick={(e) => stepStack(stack.id, stack.items.length, -1, e)}
+              aria-label="Previous photo in stack"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-stone-950/75 text-white border border-white/15 backdrop-blur-md shadow-lg opacity-90 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:bg-dawn-400 hover:text-stone-950 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => stepStack(stack.id, stack.items.length, 1, e)}
+              aria-label="Next photo in stack"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-stone-950/75 text-white border border-white/15 backdrop-blur-md shadow-lg opacity-90 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:bg-dawn-400 hover:text-stone-950 transition-all cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+
+            {/* Bottom stack dot indicators */}
+            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 rounded-full bg-stone-950/65 px-2 py-1 backdrop-blur-md border border-white/10">
+              {stack.items.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSlideByStack((prev) => ({ ...prev, [stack.id]: idx }));
+                  }}
+                  aria-label={`View photo ${idx + 1} of ${stack.items.length} in stack`}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    idx === activeSlide ? "w-4 bg-dawn-400" : "w-1.5 bg-white/50 hover:bg-white/80"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        ) : null;
+
         if (isMatte) {
           return (
-            <motion.button
-              key={photo.id}
-              type="button"
+            <motion.div
+              key={stack.id}
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
                 duration: 0.6,
                 delay: Math.min(overallIdx * 0.08, 0.8),
               }}
-              className="cursor-pointer group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid text-left rounded-none border border-stone-200 bg-white p-3 pb-5 shadow-lg shadow-black/10 transition-all duration-500 hover:border-stone-300 hover:shadow-xl hover:shadow-black/15 md:hover:-translate-y-1"
-              onClick={() => openLightbox(photo)}
+              className={`group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid ${
+                stack.isStack ? "mt-2" : ""
+              }`}
             >
-              <div className="relative overflow-hidden rounded-none bg-stone-100">
-                <OptimizedImage
-                  src={photo.src}
-                  alt={photo.alt}
-                  width={photo.width || 1920}
-                  height={photo.height || 1280}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
-                  priority={overallIdx < 4}
-                  blurDataURL={photo.blurDataURL}
-                  className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
+              {stack.isStack && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -top-1.5 inset-x-2.5 bottom-1.5 border border-stone-300/80 bg-stone-100 shadow-sm"
                 />
-                <div className="absolute inset-0 bg-stone-950/5 opacity-0 transition-opacity duration-200 md:group-hover:opacity-100" />
-              </div>
+              )}
+              <div className="relative rounded-none border border-stone-200 bg-white p-3 pb-5 shadow-lg shadow-black/10 transition-all duration-500 hover:border-stone-300 hover:shadow-xl hover:shadow-black/15 md:hover:-translate-y-1">
+                <div className="relative overflow-hidden rounded-none bg-stone-100">
+                  <button
+                    type="button"
+                    onClick={() => openLightbox(photo)}
+                    className="block w-full text-left cursor-pointer"
+                  >
+                    <OptimizedImage
+                      src={photo.src}
+                      alt={photo.alt}
+                      width={photo.width || 1920}
+                      height={photo.height || 1280}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
+                      priority={overallIdx < 4}
+                      blurDataURL={photo.blurDataURL}
+                      className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
+                    />
+                    <div className="absolute inset-0 bg-stone-950/5 opacity-0 transition-opacity duration-200 md:group-hover:opacity-100" />
+                  </button>
+                  {stackOverlayControls}
+                </div>
 
-              <div className="mt-3 px-1 text-center max-w-full select-none">
-                <h3 className="text-stone-800 font-semibold tracking-wide text-xs sm:text-sm font-sans truncate">
-                  {photo.title || "Untitled"}
-                </h3>
-                {photo.exif?.camera && (
-                  <p className="text-stone-400 text-[9px] sm:text-[10px] tracking-widest uppercase mt-0.5 truncate">
-                    {photo.exif.camera}
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={() => openLightbox(photo)}
+                  className="mt-3 px-1 text-center w-full max-w-full select-none cursor-pointer block"
+                >
+                  <h3 className="text-stone-800 font-semibold tracking-wide text-xs sm:text-sm font-sans truncate">
+                    {photo.title || "Untitled"}
+                  </h3>
+                  {photo.exif?.camera && (
+                    <p className="text-stone-400 text-[9px] sm:text-[10px] tracking-widest uppercase mt-0.5 truncate">
+                      {photo.exif.camera}
+                    </p>
+                  )}
+                </button>
               </div>
-            </motion.button>
+            </motion.div>
           );
         }
 
         return (
-          <motion.button
-            key={photo.id}
-            type="button"
+          <motion.div
+            key={stack.id}
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
               duration: 0.6,
               delay: Math.min(overallIdx * 0.08, 0.8),
             }}
-            className={`cursor-pointer group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid text-left rounded-none border bg-stone-950/95 shadow-md shadow-black/20 transition-all duration-500 hover:border-dawn-500/40 hover:shadow-xl hover:shadow-stone-950/25 md:hover:-translate-y-1 ${
-              isFeatured
-                ? "border-dawn-500/25 md:scale-[1.015] md:shadow-stone-950/30"
-                : categoryBorderClass
+            className={`group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid ${
+              stack.isStack ? "mt-2" : ""
             }`}
-            onClick={() => openLightbox(photo)}
           >
-            <div className="relative overflow-hidden rounded-none bg-stone-900/70">
-              <OptimizedImage
-                src={photo.src}
-                alt={photo.alt}
-                width={photo.width || 1920}
-                height={photo.height || 1280}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
-                priority={overallIdx < 4}
-                blurDataURL={photo.blurDataURL}
-                className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
+            {stack.isStack && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -top-1.5 inset-x-2.5 bottom-1.5 border border-dawn-500/25 bg-stone-900/90 shadow-md"
               />
+            )}
+            <div
+              className={`relative rounded-none border bg-stone-950/95 shadow-md shadow-black/20 transition-all duration-500 hover:border-dawn-500/40 hover:shadow-xl hover:shadow-stone-950/25 md:hover:-translate-y-1 ${
+                isFeatured
+                  ? "border-dawn-500/25 md:scale-[1.015] md:shadow-stone-950/30"
+                  : categoryBorderClass
+              }`}
+            >
+              <div className="relative overflow-hidden rounded-none bg-stone-900/70">
+                <button
+                  type="button"
+                  onClick={() => openLightbox(photo)}
+                  className="block w-full text-left cursor-pointer"
+                >
+                  <OptimizedImage
+                    src={photo.src}
+                    alt={photo.alt}
+                    width={photo.width || 1920}
+                    height={photo.height || 1280}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
+                    priority={overallIdx < 4}
+                    blurDataURL={photo.blurDataURL}
+                    className="block w-full h-auto transition-transform duration-500 ease-out md:group-hover:scale-[1.01]"
+                  />
 
-              <div className="absolute inset-0 bg-stone-950/[0.12] backdrop-blur-[4px] opacity-0 transition-opacity duration-150 md:group-hover:opacity-100" />
+                  <div className="absolute inset-0 bg-stone-950/[0.12] backdrop-blur-[4px] opacity-0 transition-opacity duration-150 md:group-hover:opacity-100" />
 
-              <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3 opacity-0 transition-opacity duration-150 md:group-hover:opacity-100 select-none">
-                <div className="rounded-none border border-white/10 bg-stone-950/55 px-3 py-2 backdrop-blur-md">
-                  <h3 className="text-xs sm:text-sm font-medium text-white leading-snug line-clamp-1">
-                    {photo.title || "Untitled"}
-                  </h3>
-                </div>
+                  <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3 opacity-0 transition-opacity duration-150 md:group-hover:opacity-100 select-none">
+                    <div
+                      className={`rounded-none border border-white/10 bg-stone-950/55 px-3 py-2 backdrop-blur-md ${
+                        stack.isStack ? "mb-6" : ""
+                      }`}
+                    >
+                      <h3 className="text-xs sm:text-sm font-medium text-white leading-snug line-clamp-1">
+                        {photo.title || "Untitled"}
+                      </h3>
+                    </div>
+                  </div>
+                </button>
+                {stackOverlayControls}
               </div>
             </div>
-          </motion.button>
+          </motion.div>
         );
       })}
     </div>
@@ -1111,6 +1216,56 @@ export default function PhotographyGalleryPage() {
                     }}
                   />
                 )}
+                {/* Google Photos-style Stack Picker Tray when viewing a stacked burst */}
+                {(() => {
+                  const stackItems = getStackForPhoto(filteredPhotos, selectedPhoto);
+                  if (stackItems.length <= 1) return null;
+                  const stackPos = Math.max(
+                    0,
+                    stackItems.findIndex((item) => item.id === selectedPhoto.id)
+                  );
+                  return (
+                    <div
+                      onMouseEnter={() => setShowLoupe(false)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-2xl bg-stone-950/85 border border-white/15 px-3 py-2 backdrop-blur-md shadow-2xl"
+                      aria-label="Photo stack selector"
+                    >
+                      <span className="hidden sm:inline-flex items-center gap-1.5 pr-1 text-[10px] font-mono uppercase tracking-wider text-stone-300">
+                        <Layers className="w-3.5 h-3.5 text-dawn-400" />
+                        {stackPos + 1}/{stackItems.length}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {stackItems.map((item, idx) => {
+                          const isCurrent = item.id === selectedPhoto.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => openLightbox(item)}
+                              aria-label={`Select stack photo ${idx + 1}: ${item.title || "Untitled"}`}
+                              aria-current={isCurrent ? "true" : undefined}
+                              className={`relative h-10 w-14 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
+                                isCurrent
+                                  ? "border-dawn-400 scale-105 shadow-md"
+                                  : "border-white/15 opacity-60 hover:opacity-100"
+                              }`}
+                            >
+                              <Image
+                                src={item.src}
+                                alt={item.title || item.alt}
+                                fill
+                                sizes="56px"
+                                className="object-cover"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Autoplay progress bar */}
                 {isAutoplay && (
                   <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10 z-30">

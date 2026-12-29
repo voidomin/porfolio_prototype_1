@@ -17,7 +17,7 @@ test.describe("photography lightbox and CTAs", () => {
     await expect(section.getByRole("link", { name: /Explore Full Gallery/i })).toBeVisible();
     await expect(section.getByRole("link", { name: /3D Story Map/i })).toBeVisible();
 
-    const firstThumbnail = section.locator("button.group").first();
+    const firstThumbnail = section.locator(".group button").first();
     await firstThumbnail.click();
 
     const lightbox = page.getByRole("dialog", { name: /full view$/ });

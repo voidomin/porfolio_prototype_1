@@ -80,6 +80,10 @@ export interface GalleryImage {
   featured: boolean;
   createdAt: string;
   blurDataURL?: string;
+  /** Shared identifier grouping burst shots or color/B&W variants into a single stack. */
+  stackId?: string;
+  /** 64-bit perceptual difference hash (16 hex chars) computed during sync-photos for auto-stacking. */
+  visualHash?: string;
   location?: string;
   coordinates?: { lat: number; lng: number };
   sourceFile?: string;

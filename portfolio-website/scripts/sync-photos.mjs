@@ -171,24 +171,147 @@ function extractLocationHint(driveDesc) {
   const explicit = trimmed.match(/location\s*:\s*([^\n|]+)/i);
   if (explicit) return explicit[1].trim();
   // Short plain place name (e.g. "Kanyakumari, Tamil Nadu") with no sentence punctuation
-  if (trimmed.length <= 60 && !/[.!?]/.test(trimmed)) return trimmed;
+  if (trimmed.length <= 60 && !/[.!?]/.test(trimmed) && !/stack\s*:/i.test(trimmed)) {
+    return trimmed;
+  }
   return undefined;
 }
 
-async function generateBlurDataURL(src) {
+/** Extract an explicit stack override from a Google Drive description such as
+ *  "Stack: kanyakumari-bridge" or "Stack: none" to opt out of auto-stacking. */
+function extractStackHint(driveDesc) {
+  if (!driveDesc) return undefined;
+  const match = driveDesc.match(/stack\s*:\s*([^\n|]+)/i);
+  if (!match) return undefined;
+  const slug = match[1]
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || undefined;
+}
+
+/** Compute a 64-bit perceptual difference hash (dHash) from an image buffer.
+ *  Because dHash compares horizontal grayscale luminance gradients (9x8), it
+ *  matches exposure brackets, burst shots, and color vs. B&W edits reliably. */
+async function computeDHash(buf) {
+  const { data } = await sharp(buf)
+    .resize(9, 8, { fit: "fill" })
+    .grayscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  let bits = "";
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const left = data[row * 9 + col];
+      const right = data[row * 9 + col + 1];
+      bits += left > right ? "1" : "0";
+    }
+  }
+  return BigInt(`0b${bits}`).toString(16).padStart(16, "0");
+}
+
+function hammingDistanceHex64(a, b) {
+  if (!a || !b || a.length !== 16 || b.length !== 16) return 64;
+  let xor = BigInt(`0x${a}`) ^ BigInt(`0x${b}`);
+  let dist = 0;
+  while (xor > 0n) {
+    dist += Number(xor & 1n);
+    xor >>= 1n;
+  }
+  return dist;
+}
+
+async function extractVisualFingerprints(src) {
   try {
     const thumbUrl = src.replace(/=w\d+$/, "=w320");
     const res = await fetch(thumbUrl);
-    if (!res.ok) return undefined;
+    if (!res.ok) return {};
     const buf = Buffer.from(await res.arrayBuffer());
-    const tiny = await sharp(buf)
-      .resize(16, 16, { fit: "inside" })
-      .webp({ quality: 45 })
-      .toBuffer();
-    return `data:image/webp;base64,${tiny.toString("base64")}`;
+    const [tiny, visualHash] = await Promise.all([
+      sharp(buf).resize(16, 16, { fit: "inside" }).webp({ quality: 45 }).toBuffer(),
+      computeDHash(buf),
+    ]);
+    return {
+      blurDataURL: `data:image/webp;base64,${tiny.toString("base64")}`,
+      visualHash,
+    };
   } catch {
-    return undefined;
+    return {};
   }
+}
+
+/**
+ * Automatically groups visually similar photos (bursts, exposure brackets,
+ * color/B&W variants) into Google Photos-style stacks using 64-bit dHash
+ * Hamming distance. Preserves manual stackIds and honors `stack: none`.
+ */
+function assignAutomaticStacks(photos, optOutIds) {
+  const n = photos.length;
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (x) => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const union = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  for (let i = 0; i < n; i++) {
+    if (optOutIds.has(photos[i].id) || !photos[i].visualHash) continue;
+    for (let j = i + 1; j < n; j++) {
+      if (optOutIds.has(photos[j].id) || !photos[j].visualHash) continue;
+      // Do not merge two different explicit manual stacks
+      if (
+        photos[i].stackId &&
+        photos[j].stackId &&
+        photos[i].stackId !== photos[j].stackId &&
+        !photos[i].stackId.startsWith("auto-stack-") &&
+        !photos[j].stackId.startsWith("auto-stack-")
+      ) {
+        continue;
+      }
+
+      const dist = hammingDistanceHex64(photos[i].visualHash, photos[j].visualHash);
+      const sameDayOrPlace =
+        (photos[i].createdAt && photos[i].createdAt === photos[j].createdAt) ||
+        (photos[i].location && photos[i].location === photos[j].location);
+      const threshold = sameDayOrPlace ? 16 : 12;
+
+      if (dist <= threshold) {
+        union(i, j);
+      }
+    }
+  }
+
+  const clusters = new Map();
+  for (let i = 0; i < n; i++) {
+    const root = find(i);
+    if (!clusters.has(root)) clusters.set(root, []);
+    clusters.get(root).push(i);
+  }
+
+  let autoStackCount = 0;
+  for (const indices of clusters.values()) {
+    if (indices.length < 2) continue;
+    // Prefer any existing curated stackId within the cluster
+    const existingManual = indices
+      .map((idx) => photos[idx].stackId)
+      .find((sid) => sid && !sid.startsWith("auto-stack-"));
+    const stackId =
+      existingManual || `auto-stack-${photos[indices[0]].id.replace(/^gdrive-/, "").slice(0, 8)}`;
+    for (const idx of indices) {
+      photos[idx].stackId = stackId;
+    }
+    autoStackCount++;
+  }
+  return autoStackCount;
 }
 
 async function generateCaption(genAI, src) {
@@ -285,6 +408,7 @@ async function main() {
 
   const genAI = geminiKey ? new GoogleGenerativeAI(geminiKey) : null;
   const synced = [];
+  const stackOptOutIds = new Set();
   let addedCount = 0;
   let keptCount = 0;
   let captionedCount = 0;
@@ -325,7 +449,21 @@ async function main() {
     }
     const mergedExif =
       exif || location ? { ...(exif || {}), ...(location ? { location } : {}) } : undefined;
-    const blurDataURL = existing?.blurDataURL || (await generateBlurDataURL(src));
+    const needsFingerprints = !existing?.blurDataURL || !existing?.visualHash;
+    const fingerprints = needsFingerprints ? await extractVisualFingerprints(src) : {};
+    const blurDataURL = existing?.blurDataURL || fingerprints.blurDataURL;
+    const visualHash = existing?.visualHash || fingerprints.visualHash;
+
+    const stackHint = extractStackHint(file.description);
+    if (stackHint === "none") {
+      stackOptOutIds.add(id);
+    }
+    const stackId =
+      stackHint && stackHint !== "none"
+        ? stackHint
+        : stackHint === "none"
+          ? undefined
+          : existing?.stackId;
 
     if (existing) {
       keptCount++;
@@ -357,12 +495,16 @@ async function main() {
       height,
       featured,
       ...(blurDataURL && { blurDataURL }),
+      ...(visualHash && { visualHash }),
+      ...(stackId && { stackId }),
       ...(location && { location }),
       ...(coordinates && { coordinates }),
       ...(createdAt && { createdAt }),
       ...(mergedExif && { exif: mergedExif }),
     });
   }
+
+  const stackCount = assignAutomaticStacks(synced, stackOptOutIds);
 
   const removedCount = [...existingById.keys()].filter(
     (id) => !synced.some((item) => item.id === id)
@@ -374,7 +516,7 @@ async function main() {
 
   console.log("\nSync complete -> src/data/gallery.json");
   console.log(
-    `  Total: ${synced.length} | Kept: ${keptCount} | Added: ${addedCount} | AI-captioned: ${captionedCount} | Removed: ${removedCount}`
+    `  Total: ${synced.length} | Kept: ${keptCount} | Added: ${addedCount} | AI-captioned: ${captionedCount} | Stacks: ${stackCount} | Removed: ${removedCount}`
   );
   for (const photo of synced) {
     console.log(`  - [${photo.category}] ${photo.title}${photo.exif?.camera ? ` (${photo.exif.camera})` : ""}`);

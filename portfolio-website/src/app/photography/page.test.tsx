@@ -277,4 +277,30 @@ describe("PhotographyGalleryPage", () => {
     fireEvent.click(gridBtn);
     expect(screen.queryByText("Exhibition Track")).not.toBeInTheDocument();
   });
+
+  test("groups stacked photos into a single card with inline sliding and lightbox stack tray", () => {
+    render(<PhotographyGalleryPage />);
+
+    // Both Kanyakumari bridge frames share stackId, so Path Into Silence shows on top
+    // and Luminous Mist Path is tucked inside the stack until slid to.
+    expect(screen.getByText("Path Into Silence")).toBeInTheDocument();
+    expect(screen.queryByText("Luminous Mist Path")).not.toBeInTheDocument();
+
+    // Slide to the second frame inside the stacked card
+    const nextInStackBtn = screen.getByRole("button", { name: "Next photo in stack" });
+    fireEvent.click(nextInStackBtn);
+    expect(screen.getByText("Luminous Mist Path")).toBeInTheDocument();
+
+    // Open Lightbox on the active stacked frame and verify the stack picker tray appears
+    const stackedTitleBtn = screen
+      .getAllByRole("button")
+      .find((btn) => btn.textContent?.includes("Luminous Mist Path"));
+    expect(stackedTitleBtn).toBeDefined();
+    fireEvent.click(stackedTitleBtn!);
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText("Photo stack selector")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Select stack photo 1/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Select stack photo 2/i)).toBeInTheDocument();
+  });
 });
