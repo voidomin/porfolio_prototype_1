@@ -23,7 +23,13 @@ describe("GET /feed.xml", () => {
       .then((xml) => {
         expect(blogPosts.length).toBeGreaterThan(0);
         for (const post of blogPosts) {
-          expect(xml).toContain(`<title>${post.title}</title>`);
+          const escapedTitle = post.title
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&apos;");
+          expect(xml).toContain(`<title>${escapedTitle}</title>`);
           expect(xml).toContain(`https://goldenhourlabs.vercel.app/blog/${post.slug}`);
         }
         const itemCount = (xml.match(/<item>/g) || []).length;

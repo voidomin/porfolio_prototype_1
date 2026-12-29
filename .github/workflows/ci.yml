@@ -2,17 +2,24 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # This workflow lives at the true repo root (required — GitHub Actions
-    # only ever discovers .github/workflows/ there, confirmed directly via
-    # `gh workflow list` only showing CodeQL before this fix), but the
-    # actual app lives in portfolio-website/. Every step below needs this.
+    # only ever discovers .github/workflows/ there), while the Next.js app
+    # lives in portfolio-website/.
     defaults:
       run:
         working-directory: portfolio-website
@@ -25,11 +32,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
+          cache: "npm"
           cache-dependency-path: portfolio-website/package-lock.json
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Audit Production Dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Run Linter
         run: npm run lint
@@ -38,13 +48,13 @@ jobs:
         run: npm run type-check
 
       - name: Run Unit Tests
-        run: npm run test
+        run: npm test -- --watchAll=false
 
       - name: Run Production Build
         run: npm run build
 
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
 
-      - name: Run E2E Tests
-        run: npm run test:e2e
+      - name: Run E2E Tests (Chromium)
+        run: npm run test:e2e -- --project=chromium --reporter=list

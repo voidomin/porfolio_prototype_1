@@ -44,7 +44,7 @@ export default function BlogIndexPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {blogPosts.map((post) => (
+            {blogPosts.map((post, index) => (
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
@@ -56,6 +56,7 @@ export default function BlogIndexPage() {
                     alt={post.title}
                     fill
                     sizes="(max-width: 768px) 100vw, 420px"
+                    loading={index < 2 ? "eager" : "lazy"}
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>

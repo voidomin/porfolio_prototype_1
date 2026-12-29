@@ -121,6 +121,23 @@ export const blogPosts: BlogPost[] = [
     readingTime: 5,
     featured: true,
   },
+  {
+    id: "blog-4",
+    slug: "building-taal-lipi-studio",
+    title: "Engineering Taal Lipi Studio: Deterministic Web Audio & Tri-Script Notation",
+    excerpt:
+      "How I built an offline-first Hindustani classical tabla and vocal riyaaz studio with a 5-layer Web Audio transport, 15 classical taals, 6-gharana compositions, and live English, Kannada, and Devanagari rendering.",
+    content:
+      "Most rhythm apps treat time as a flat 4/4 grid of clicks. Hindustani classical percussion works differently: a Teentaal cycle breathes across 16 matras grouped into four vibhags, anchored by Sam on beat 1, Tali claps on 5 and 13, and an open Khali wave on 9. When I started building Taal Lipi Studio, I wanted a practice tool that respected that circular grammar—both visually and acoustically—without requiring an internet connection during riyaaz.\n\nThe hardest engineering constraint in browser music software is timing drift. JavaScript timers like setInterval fluctuate by tens of milliseconds whenever React re-renders or the browser throttles a tab, and in tabla practice even 30 milliseconds of jitter breaks laya. Instead of driving audio directly from UI timers, Taal Lipi synchronizes its five-layer mixer—Tabla, Sampled Lehra, Dual Acoustic Tanpura (440 Hz and 432 Hz), Claps, and Padhant—against the Web Audio API's hardware clock, letting the circular Taal Chakra dial and beat-range loop stay locked to the exact audio timeline from 20 BPM Vilambit up through 300+ BPM Ati-Drut.\n\nNotation posed a second, equally interesting modeling problem. Musicians across India read the exact same bol—Dha, Dhin, TiRaKiTa—in English, Kannada (ಕನ್ನಡ), or Devanagari (देवनागरी). Maintaining three separate copies of 15 taals and 31 gharana compositions would have guaranteed drift the moment a user edited a custom bandish or mirrored Bhari to Khali. Storing compositions in a canonical internal bol model and projecting them dynamically into all three scripts meant Tihai and Chakradar calculators, Palta generators, PDF booklet exports, and Kannada diary OCR imports all operate on one source of truth.\n\nFinally, packaging the studio as an offline-ready PWA with Screen Wake Lock, a millisecond-feedback Mic Coach, .WAV audio export, and portable .json backups turned a web app into something a student can actually open on a music stand during a two-hour baithak without worrying about Wi-Fi or account walls.",
+    image: "/images/blog/taal-lipi-audio",
+    author: personalProfile.name,
+    category: "engineering",
+    tags: ["web audio", "pwa", "typescript", "music tech"],
+    publishedAt: "2026-12-29",
+    updatedAt: "2026-12-29",
+    readingTime: 5,
+    featured: true,
+  },
 ];
 
 export const testimonials: Testimonial[] = [];
