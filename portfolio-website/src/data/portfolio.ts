@@ -58,7 +58,7 @@ export const contactInfo = {
 
 export const aboutStats = [
   { label: "Years in Industry", value: "2+" },
-  { label: "Production Projects", value: "9+" },
+  { label: "Production Projects", value: "10+" },
   { label: "Domains Worked", value: "4" },
   { label: "Core Focus", value: "Data + Product" },
 ];
@@ -161,7 +161,7 @@ export const skills: Skill[] = [
     level: 90,
     category: "frontend",
     color: "#0EA5E9",
-    relatedProjects: ["react-projects-studio", "smart-resume-ai", "caloriq"],
+    relatedProjects: ["react-projects-studio", "taal-lipi-studio", "smart-resume-ai", "caloriq"],
     relatedExperience: ["exp-freelance"],
   },
   {
@@ -170,7 +170,7 @@ export const skills: Skill[] = [
     level: 88,
     category: "frontend",
     color: "#2563EB",
-    relatedProjects: ["react-projects-studio", "param-adventures"],
+    relatedProjects: ["react-projects-studio", "taal-lipi-studio", "param-adventures"],
     relatedExperience: ["exp-freelance"],
   },
   {
@@ -179,7 +179,7 @@ export const skills: Skill[] = [
     level: 90,
     category: "frontend",
     color: "#EAB308",
-    relatedProjects: ["react-projects-studio", "param-adventures", "caloriq"],
+    relatedProjects: ["react-projects-studio", "taal-lipi-studio", "param-adventures", "caloriq"],
     relatedExperience: ["exp-merck", "exp-freelance"],
   },
   {
@@ -188,7 +188,12 @@ export const skills: Skill[] = [
     level: 88,
     category: "frontend",
     color: "#06B6D4",
-    relatedProjects: ["smart-resume-ai", "param-adventures", "react-projects-studio"],
+    relatedProjects: [
+      "taal-lipi-studio",
+      "smart-resume-ai",
+      "param-adventures",
+      "react-projects-studio",
+    ],
     relatedExperience: ["exp-freelance"],
   },
   {
@@ -233,7 +238,7 @@ export const skills: Skill[] = [
     level: 84,
     category: "design",
     color: "#7C3AED",
-    relatedProjects: ["param-adventures", "react-projects-studio", "caloriq"],
+    relatedProjects: ["taal-lipi-studio", "param-adventures", "react-projects-studio", "caloriq"],
     relatedExperience: ["exp-freelance"],
   },
   {

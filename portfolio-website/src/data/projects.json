@@ -402,5 +402,73 @@
         "tradeoff": "Clinical micronutrient tracking is traded away in favor of speed and everyday usability."
       }
     ]
+  },
+  {
+    "id": "6",
+    "slug": "taal-lipi-studio",
+    "title": "Taal Lipi Studio",
+    "description": "Offline-ready Hindustani classical tabla & vocal riyaaz studio with 15 taals, 6-gharana bandish repertoire, Web Audio synthesis, and tri-script notation.",
+    "longDescription": "A dedicated digital riyaaz workspace for Hindustani classical tabla players and vocalists. Combines an interactive circular Taal Chakra dial across 15 classical taals, a 31-piece 6-gharana Bandish Studio, a 5-layer Web Audio practice mixer (Tabla, Lehra, Tanpura, Claps, and Padhant), live microphone pitch and timing tools, Kannada diary OCR, and multi-script notation in English, Kannada, and Devanagari—all packaged as an offline-ready PWA.",
+    "roleContext": "Product Engineering · Web Audio & PWA",
+    "image": "/images/projects/taal-lipi-studio.webp",
+    "imageAlt": "Screenshot of Taal Lipi Studio showing the circular 16-beat Teentaal Taal Chakra dial, Teentaal Theka and Prakar selector cards, tri-script English/Kannada/Devanagari switcher, and docked 5-layer Web Audio transport bar.",
+    "technologies": [
+      "React",
+      "TypeScript",
+      "Web Audio API",
+      "PWA",
+      "TailwindCSS"
+    ],
+    "category": "web",
+    "featured": true,
+    "demoUrl": "https://taal-lipi-studio.vercel.app/",
+    "outcome": "Shipped offline-ready Hindustani classical riyaaz studio on Vercel with 15 taals, 31 6-gharana compositions, tri-script notation (English/Kannada/Devanagari), and .WAV/PDF/JSON export.",
+    "createdAt": "2026-12-20",
+    "updatedAt": "2026-12-29",
+    "architecture": {
+      "summary": "Offline-first browser audio and notation studio uniting deterministic taal cycle math, multi-script rendering, real-time Web Audio playback, and local backup/export.",
+      "nodes": [
+        {
+          "id": "taal-engine",
+          "layer": "Rhythm & Notation",
+          "title": "Taal Chakra & Tri-Script Engine",
+          "tech": ["TypeScript", "English / ಕನ್ನಡ / देवनागरी"],
+          "detail": "Models 15 classical taals (plus custom cycles), Sam/Tali/Khali vibhags, 12 layakari/jati divisions, and Tihai/Chakradar calculators rendered dynamically across three scripts."
+        },
+        {
+          "id": "audio-mixer",
+          "layer": "Audio Engine",
+          "title": "5-Layer Web Audio Transport",
+          "tech": ["Web Audio API", "Real-Time Mixer"],
+          "detail": "Synchronizes Tabla, Sampled Lehra, Dual Acoustic Tanpura (440/432 Hz), Claps, and Padhant with beat-range looping, Sa pitch tuning, auto-speed ramps, and .WAV export."
+        },
+        {
+          "id": "bandish-studio",
+          "layer": "Practice Workspace",
+          "title": "6-Gharana Bandish & Mic Coach",
+          "tech": ["React", "Web Audio Mic Input", "OCR"],
+          "detail": "Houses a 31-piece syllabus across 6 gharanas with Bhari→Khali mirroring, auto-generated Paltas/Tihais, millisecond mic timing feedback, Dayan pitch tuner, and Kannada diary OCR."
+        },
+        {
+          "id": "offline-pwa",
+          "layer": "Delivery & Persistence",
+          "title": "Offline PWA & Stage Mode",
+          "tech": ["PWA", "Wake Lock API", "PDF / JSON Export"],
+          "detail": "Runs offline during live practice with Screen Wake Lock, full-screen Baithak Stage Mode, printable PDF notation booklets, and portable .json studio backups."
+        }
+      ]
+    },
+    "tradeoffs": [
+      {
+        "decision": "Client-side Web Audio scheduling and local offline storage instead of a cloud-hosted backend",
+        "rationale": "Musicians practice in rooms and stages with patchy connectivity where even 40ms of network jitter ruins laya; running everything locally guarantees deterministic timing and zero-latency offline riyaaz.",
+        "tradeoff": "Cross-device sync relies on portable .json studio backups and share links rather than automatic cloud account synchronization."
+      },
+      {
+        "decision": "Unified canonical bol/swara representation mapped dynamically to English, Kannada, and Devanagari",
+        "rationale": "Keeps all 15 taals and 31 gharana compositions consistent across scripts so edits, mirroring, and Tihai calculations work identically regardless of display language.",
+        "tradeoff": "Requires strict canonical bol parsing rules for custom notation edits and OCR imports so transliteration stays accurate across all three scripts."
+      }
+    ]
   }
 ]

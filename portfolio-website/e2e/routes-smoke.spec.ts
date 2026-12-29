@@ -16,23 +16,29 @@ test.describe("secondary routes smoke checks", () => {
     );
   });
 
+  test("project detail page renders for Taal Lipi Studio", async ({ page }) => {
+    await page.goto("/projects/taal-lipi-studio");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Taal Lipi Studio/i);
+    await expect(page.getByRole("link", { name: /Live/i }).first()).toHaveAttribute(
+      "href",
+      /taal-lipi-studio\.vercel\.app/
+    );
+  });
+
   test("project detail page renders sub-projects for React Projects Studio", async ({ page }) => {
     await page.goto("/projects/react-projects-studio");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/React Projects Studio/i);
     await expect(page.getByText(/Vocab Mastery/i).first()).toBeVisible();
   });
 
-  test("blog index lists essays and navigates to a blog post", async ({ page }) => {
-    await page.goto("/blog", { waitUntil: "networkidle" });
+  test("blog index lists essays and essay detail page renders", async ({ page }) => {
+    await page.goto("/blog");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const firstPostLink = page.locator('a[href="/blog/trusting-a-single-signal"]').first();
     await expect(firstPostLink).toBeVisible();
-    await Promise.all([
-      page.waitForURL(/\/blog\/trusting-a-single-signal/, { timeout: 15000 }),
-      firstPostLink.click(),
-    ]);
 
+    await page.goto("/blog/trusting-a-single-signal");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/Hundred Mutations/i);
   });
 

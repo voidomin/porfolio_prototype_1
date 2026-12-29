@@ -38,7 +38,7 @@ function groupSkills() {
 }
 
 export default function OverviewPage() {
-  const featuredProjects = projects.filter((p) => p.featured).slice(0, 4);
+  const featuredProjects = projects.filter((p) => p.featured).slice(0, 5);
   const skillGroups = groupSkills();
 
   return (
