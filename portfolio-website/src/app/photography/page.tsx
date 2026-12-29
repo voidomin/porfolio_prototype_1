@@ -216,16 +216,8 @@ const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridPr
                 duration: 0.6,
                 delay: Math.min(overallIdx * 0.08, 0.8),
               }}
-              className={`group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid ${
-                stack.isStack ? "mt-2" : ""
-              }`}
+              className="group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid"
             >
-              {stack.isStack && (
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -top-1.5 inset-x-2.5 bottom-1.5 border border-stone-300/80 bg-stone-100 shadow-sm"
-                />
-              )}
               <div className="relative rounded-none border border-stone-200 bg-white p-3 pb-5 shadow-lg shadow-black/10 transition-all duration-500 hover:border-stone-300 hover:shadow-xl hover:shadow-black/15 md:hover:-translate-y-1">
                 <div className="relative overflow-hidden rounded-none bg-stone-100">
                   <button
@@ -276,16 +268,8 @@ const MosaicGrid = ({ filteredPhotos, openLightbox, galleryTheme }: MosaicGridPr
               duration: 0.6,
               delay: Math.min(overallIdx * 0.08, 0.8),
             }}
-            className={`group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid ${
-              stack.isStack ? "mt-2" : ""
-            }`}
+            className="group relative mb-0.5 sm:mb-[3px] md:mb-1 inline-block w-full break-inside-avoid"
           >
-            {stack.isStack && (
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -top-1.5 inset-x-2.5 bottom-1.5 border border-dawn-500/25 bg-stone-900/90 shadow-md"
-              />
-            )}
             <div
               className={`relative rounded-none border bg-stone-950/95 shadow-md shadow-black/20 transition-all duration-500 hover:border-dawn-500/40 hover:shadow-xl hover:shadow-stone-950/25 md:hover:-translate-y-1 ${
                 isFeatured

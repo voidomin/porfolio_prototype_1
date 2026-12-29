@@ -324,12 +324,6 @@ export const PhotographySection = () => {
 
                 return (
                   <div key={stack.id} className="group relative select-none shrink-0 text-left">
-                    {stack.isStack && (
-                      <div
-                        aria-hidden
-                        className="pointer-events-none absolute -top-2 inset-x-3 bottom-2 rounded-xl bg-white/85 border border-stone-200/80 shadow-md"
-                      />
-                    )}
                     <div className="relative bg-white p-4 pb-6 rounded-xl shadow-xl shadow-stone-900/5 border border-stone-100 hover:shadow-2xl hover:shadow-stone-900/10 transition-all duration-500">
                       {/* pulse-shimmer bg shows until the Next.js Image renders on top */}
                       <div
